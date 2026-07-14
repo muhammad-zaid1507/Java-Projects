@@ -1,0 +1,18 @@
+# IntelliJ IDEA
+.idea/
+*.iml
+out/
+
+# Maven
+target/
+dependency-reduced-pom.xml
+
+# Compiled Java
+*.class
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

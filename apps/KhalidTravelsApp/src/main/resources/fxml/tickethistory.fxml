@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="15.0" xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="org.example.ui.TicketHistoryController"
+      prefWidth="850.0" prefHeight="500.0">
+    <padding>
+        <Insets top="30" bottom="30" left="30" right="30"/>
+    </padding>
+
+    <Label text="Ticket History" style="-fx-font-size: 20px; -fx-font-weight: bold;"/>
+
+    <TableView fx:id="ticketsTable" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="dateCol" text="Date" prefWidth="90.0"/>
+            <TableColumn fx:id="passengerCol" text="Type / Passenger" prefWidth="180.0"/>
+            <TableColumn fx:id="sectorCol" text="Sector/Description" prefWidth="120.0"/>
+            <TableColumn fx:id="vendorCol" text="Vendor" prefWidth="120.0"/>
+            <TableColumn fx:id="customerCol" text="Customer" prefWidth="120.0"/>
+            <TableColumn fx:id="purchaseCol" text="Purchase" prefWidth="80.0"/>
+            <TableColumn fx:id="saleCol" text="Sale" prefWidth="80.0"/>
+            <TableColumn fx:id="profitCol" text="Profit" prefWidth="80.0"/>
+        </columns>
+    </TableView>
+
+    <HBox spacing="10.0">
+        <Button text="Refresh" onAction="#handleRefresh" prefWidth="120.0"/>
+        <Button text="Delete Selected" onAction="#handleDelete" prefWidth="130.0" style="-fx-text-fill: red;"/>
+        <Button text="Back to Dashboard" onAction="#handleBack" prefWidth="150.0"/>
+    </HBox>
+</VBox>

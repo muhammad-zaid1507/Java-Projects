@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="15.0" xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="org.example.ui.NewTicketController">
+    <padding>
+        <Insets top="30" bottom="30" left="30" right="30"/>
+    </padding>
+
+    <Label text="New Service Entry" style="-fx-font-size: 20px; -fx-font-weight: bold;"/>
+
+    <GridPane hgap="10.0" vgap="12.0">
+        <columnConstraints>
+            <ColumnConstraints minWidth="140.0"/>
+            <ColumnConstraints minWidth="250.0"/>
+        </columnConstraints>
+
+        <Label text="Service Type:" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+        <ComboBox fx:id="serviceTypeCombo" GridPane.rowIndex="0" GridPane.columnIndex="1" prefWidth="250.0"/>
+
+        <Label text="Passenger/Customer:" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+        <TextField fx:id="passengerField" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+
+        <Label text="Sector/Description:" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+        <TextField fx:id="sectorField" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+
+        <Label text="EXO # (if ticket):" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+        <TextField fx:id="exoField" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+
+        <Label text="Date:" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+        <DatePicker fx:id="datePicker" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+
+        <Label text="Vendor:" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+        <ComboBox fx:id="vendorCombo" GridPane.rowIndex="5" GridPane.columnIndex="1" prefWidth="250.0"/>
+
+        <Label text="Customer:" GridPane.rowIndex="6" GridPane.columnIndex="0"/>
+        <ComboBox fx:id="customerCombo" GridPane.rowIndex="6" GridPane.columnIndex="1" prefWidth="250.0"/>
+
+        <Label text="Purchase Price:" GridPane.rowIndex="7" GridPane.columnIndex="0"/>
+        <TextField fx:id="purchaseField" GridPane.rowIndex="7" GridPane.columnIndex="1"/>
+
+        <Label text="Sale Price:" GridPane.rowIndex="8" GridPane.columnIndex="0"/>
+        <TextField fx:id="saleField" GridPane.rowIndex="8" GridPane.columnIndex="1"/>
+    </GridPane>
+
+    <Label fx:id="messageLabel" style="-fx-text-fill: green;"/>
+
+    <Button text="Save Entry" onAction="#handleSaveTicket" prefWidth="150.0"/>
+    <Button text="Back to Dashboard" onAction="#handleBack" prefWidth="150.0"/>
+</VBox>
