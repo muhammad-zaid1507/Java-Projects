@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::main}, 'gulnar', 'Gulnar Ledger')}">
+<main th:fragment="content">
+
+<div class="page-title">Gulnar Ledger</div>
+<div class="page-subtitle">What each main agent owes Gulnar — and Gulnar's overall profit / loss</div>
+
+<!-- Gulnar P&L Summary -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="table-card p-3 text-center">
+            <div class="text-muted small text-uppercase fw-semibold mb-1">Total Revenue (Sold At)</div>
+            <div class="fs-4 fw-bold text-primary"
+                 th:text="'SAR ' + ${#numbers.formatDecimal(totalRevenue, 1, 2)}">SAR 0.00</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="table-card p-3 text-center">
+            <div class="text-muted small text-uppercase fw-semibold mb-1">Total Cost (362 × Nights)</div>
+            <div class="fs-4 fw-bold text-warning"
+                 th:text="'SAR ' + ${#numbers.formatDecimal(totalCost, 1, 2)}">SAR 0.00</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="table-card p-3 text-center">
+            <div class="text-muted small text-uppercase fw-semibold mb-1">Gulnar Net Profit / Loss</div>
+            <div class="fs-4 fw-bold"
+                 th:classappend="${totalProfit.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'text-success' : 'text-danger'"
+                 th:text="'SAR ' + ${#numbers.formatDecimal(totalProfit, 1, 2)}">SAR 0.00</div>
+        </div>
+    </div>
+</div>
+
+<!-- Per Agent Summary -->
+<div class="table-card">
+    <div class="card-header fw-semibold">
+        <i class="bi bi-building me-2 text-danger"></i>Agent Balances with Gulnar
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0" style="font-size:.9rem;">
+            <thead>
+                <tr>
+                    <th>Agent</th>
+                    <th class="text-end">Balance Owed to Gulnar (SAR)</th>
+                    <th class="text-center">Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="agent : ${agents}">
+                    <td class="fw-bold fs-6" th:text="${agent.name}"></td>
+                    <td class="text-end fw-bold fs-5"
+                        th:classappend="${balances[agent.id].compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'text-danger' : 'text-success'"
+                        th:text="'SAR ' + ${#numbers.formatDecimal(balances[agent.id], 1, 2)}">
+                    </td>
+                    <td class="text-center">
+                        <span th:if="${balances[agent.id].compareTo(T(java.math.BigDecimal).ZERO) > 0}"
+                              class="badge bg-danger">OWES GULNAR</span>
+                        <span th:if="${balances[agent.id].compareTo(T(java.math.BigDecimal).ZERO) == 0}"
+                              class="badge bg-success">CLEAR</span>
+                        <span th:if="${balances[agent.id].compareTo(T(java.math.BigDecimal).ZERO) < 0}"
+                              class="badge bg-info text-dark">OVERPAID</span>
+                    </td>
+                    <td>
+                        <a th:href="@{/gulnar/agent/{id}(id=${agent.id})}"
+                           class="btn btn-sm btn-outline-primary">View Detail</a>
+                    </td>
+                </tr>
+                <tr th:if="${agents.empty}">
+                    <td colspan="4" class="text-center text-muted py-4">No agents found</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+</main>
+</html>

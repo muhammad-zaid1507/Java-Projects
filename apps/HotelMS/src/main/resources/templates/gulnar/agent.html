@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::main}, 'gulnar', 'Gulnar — Agent Detail')}">
+<main th:fragment="content">
+
+<div class="d-flex justify-content-between align-items-start mb-3">
+    <div>
+        <div class="page-title" th:text="${agent.name} + ' — Gulnar Ledger'"></div>
+        <div class="page-subtitle">
+            Balance owed to Gulnar:
+            <strong th:text="'SAR ' + ${#numbers.formatDecimal(agent.gulnarBalance, 1, 2)}"
+                    th:classappend="${agent.gulnarBalance.compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'text-danger' : 'text-success'">
+            </strong>
+        </div>
+    </div>
+    <a th:href="@{/gulnar}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Back
+    </a>
+</div>
+
+<!-- Success flash -->
+<div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+    <span th:text="${success}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+
+<!-- Record Payment -->
+<div class="table-card mb-4">
+    <div class="card-header fw-semibold">
+        <i class="bi bi-cash-coin text-success me-2"></i>Record Payment to Gulnar
+    </div>
+    <div class="p-3">
+        <form th:action="@{/gulnar/agent/__${agent.id}__/payment}" method="post"
+              class="row g-3 align-items-end">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <div class="col-sm-3">
+                <label class="form-label small fw-semibold">Amount (SAR)</label>
+                <input type="number" name="amount" step="0.01" min="0.01"
+                       class="form-control" placeholder="0.00" required>
+            </div>
+            <div class="col-sm-3">
+                <label class="form-label small fw-semibold">Date</label>
+                <input type="date" name="date" class="form-control"
+                       th:value="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}">
+            </div>
+            <div class="col-sm-4">
+                <label class="form-label small fw-semibold">Notes</label>
+                <input type="text" name="notes" class="form-control" placeholder="Optional notes">
+            </div>
+            <div class="col-sm-2">
+                <button type="submit" class="btn btn-success w-100">Record</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Ledger Table -->
+<div class="d-flex gap-2 mb-2 align-items-center flex-wrap">
+    <input type="text" id="gulnarSearch" class="form-control" style="max-width:300px;" placeholder="Search voucher, description...">
+    <select id="gulnarMonthFilter" class="form-select" style="max-width:200px;">
+        <option value="">All Months</option>
+    </select>
+    <span id="gulnarMonthTotal" class="fw-bold text-danger" style="font-size:.95rem;"></span>
+</div>
+<div class="table-card">
+    <div class="card-header fw-semibold">
+        <i class="bi bi-journal-text me-2"></i>Full Ledger
+    </div>
+    <div class="table-responsive">
+        <table class="table mb-0" style="font-size:.86rem;" id="gulnarTable">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Description</th>
+                    <th>Ref</th>
+                    <th>Type</th>
+                    <th class="text-end">Sold At (SAR)</th>
+                    <th class="text-end">Cost (SAR)</th>
+                    <th class="text-end">Gulnar P&amp;L</th>
+                    <th class="text-end">Payment (SAR)</th>
+                    <th class="text-end">Balance (SAR)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="e : ${entries}"
+                    th:attr="data-date=${e.booking != null ? e.booking.checkIn : e.entryDate},
+                             data-debit=${e.debit},
+                             data-credit=${e.credit},
+                             data-type=${e.entryType}">
+                    <td th:text="${e.entryDate}"></td>
+                    <td th:text="${e.description}" style="max-width:220px;"></td>
+                    <td><small class="text-muted" th:text="${e.reference ?: ''}"></small></td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${e.entryType.name() == 'CHARGE'} ? 'bg-warning text-dark' :
+                                             (${e.entryType.name() == 'PAYMENT'} ? 'bg-success' :
+                                             (${e.entryType.name() == 'CANCELLATION'} ? 'bg-info text-dark' : 'bg-secondary'))"
+                              th:text="${e.entryType}"></span>
+                    </td>
+                    <!-- Sold At -->
+                    <td class="text-end fw-semibold text-primary"
+                        th:text="${e.debit.compareTo(T(java.math.BigDecimal).ZERO) > 0 ? #numbers.formatDecimal(e.debit,1,2) : ''}">
+                    </td>
+                    <!-- Gulnar Cost -->
+                    <td class="text-end text-muted"
+                        th:text="${e.gulnarCost != null and e.gulnarCost.compareTo(T(java.math.BigDecimal).ZERO) != 0 ? #numbers.formatDecimal(e.gulnarCost.abs(),1,2) : ''}">
+                    </td>
+                    <!-- Gulnar P&L per entry -->
+                    <td class="text-end fw-bold"
+                        th:if="${e.entryType.name() == 'CHARGE'}"
+                        th:classappend="${e.gulnarProfit.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'text-success' : 'text-danger'"
+                        th:text="${#numbers.formatDecimal(e.gulnarProfit,1,2)}">
+                    </td>
+                    <td th:if="${e.entryType.name() != 'CHARGE'}"></td>
+                    <!-- Payment -->
+                    <td class="text-end text-success fw-semibold"
+                        th:text="${e.credit.compareTo(T(java.math.BigDecimal).ZERO) > 0 ? #numbers.formatDecimal(e.credit,1,2) : ''}">
+                    </td>
+                    <!-- Running Balance -->
+                    <td class="text-end fw-bold"
+                        th:classappend="${e.runningBalance.compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'text-danger' : 'text-success'"
+                        th:text="${#numbers.formatDecimal(e.runningBalance,1,2)}">
+                    </td>
+                </tr>
+                <tr th:if="${entries.empty}">
+                    <td colspan="9" class="text-center text-muted py-4">No entries yet — bookings will appear here automatically</td>
+                </tr>
+            </tbody>
+            <tfoot th:if="${!entries.empty}">
+                <tr class="table-light fw-bold">
+                    <td colspan="4">Closing Balance</td>
+                    <td colspan="5" class="text-end"
+                        th:classappend="${agent.gulnarBalance.compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'text-danger' : 'text-success'"
+                        th:text="'SAR ' + ${#numbers.formatDecimal(agent.gulnarBalance,1,2)}">
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+<script>
+(function() {
+    const table = document.getElementById('gulnarTable');
+    const rows = Array.from(table.querySelectorAll('tbody tr[data-date]'));
+    const monthSelect = document.getElementById('gulnarMonthFilter');
+    const searchInput = document.getElementById('gulnarSearch');
+    const totalSpan = document.getElementById('gulnarMonthTotal');
+
+    // Build month options from row dates
+    const months = new Set();
+    rows.forEach(function(row) {
+        const d = row.getAttribute('data-date');
+        if (d) months.add(d.substring(0, 7)); // yyyy-MM
+    });
+    Array.from(months).sort().forEach(function(m) {
+        const [y, mo] = m.split('-');
+        const label = new Date(y, mo - 1, 1).toLocaleString('en', {month: 'long', year: 'numeric'});
+        const opt = document.createElement('option');
+        opt.value = m; opt.textContent = label;
+        monthSelect.appendChild(opt);
+    });
+
+    function applyFilters() {
+        const q = searchInput.value.toLowerCase();
+        const month = monthSelect.value;
+        let totalDebit = 0, totalCredit = 0;
+
+        rows.forEach(function(row) {
+            const date = row.getAttribute('data-date') || '';
+            const matchMonth = !month || date.startsWith(month);
+            const matchSearch = !q || row.textContent.toLowerCase().includes(q);
+            const show = matchMonth && matchSearch;
+            row.style.display = show ? '' : 'none';
+
+            if (show && month) {
+                const type = row.getAttribute('data-type');
+                totalDebit  += parseFloat(row.getAttribute('data-debit')) || 0;
+                if (type === 'PAYMENT') totalCredit += parseFloat(row.getAttribute('data-credit')) || 0;
+            }
+        });
+
+        if (month) {
+            const net = totalDebit - totalCredit;
+            totalSpan.textContent = 'Month Total: SAR ' + totalDebit.toFixed(2) +
+                (totalCredit > 0 ? ' | Paid: SAR ' + totalCredit.toFixed(2) : '') +
+                ' | Net: SAR ' + net.toFixed(2);
+            totalSpan.className = net > 0 ? 'fw-bold text-danger' : 'fw-bold text-success';
+        } else {
+            totalSpan.textContent = '';
+        }
+    }
+
+    monthSelect.addEventListener('change', applyFilters);
+    searchInput.addEventListener('input', applyFilters);
+})();
+</script>
+</main>
+</html>

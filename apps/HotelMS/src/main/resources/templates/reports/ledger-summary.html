@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::main}, 'ledger-summary', 'Ledger Summary')}">
+<main th:fragment="content">
+
+<div class="page-title">Ledger Summary</div>
+<div class="page-subtitle">All agents and their customer balances</div>
+
+<div th:each="agentEntry : ${agentData}" class="table-card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-bold fs-6" th:text="${agentEntry.key}"></span>
+        <span>
+            Total Outstanding:
+            <strong th:text="'SAR ' + ${#numbers.formatDecimal(agentEntry.value['agentBalance'], 1, 2)}"
+                    th:classappend="${agentEntry.value['agentBalance'].compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'text-danger' : 'text-success'">
+            </strong>
+        </span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0" style="font-size:.88rem;">
+            <thead>
+                <tr>
+                    <th>Customer</th>
+                    <th>Phone</th>
+                    <th class="text-end">Balance (SAR)</th>
+                    <th>Statement</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="c : ${agentEntry.value['customers']}">
+                    <td class="fw-semibold" th:text="${c.name}"></td>
+                    <td th:text="${c.phone ?: '—'}"></td>
+                    <td class="text-end fw-bold"
+                        th:text="${#numbers.formatDecimal(c.balance, 1, 2)}"
+                        th:classappend="${c.balance != null and c.balance.compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'text-danger' : 'text-success'">
+                    </td>
+                    <td>
+                        <a th:href="@{/ledger/customer/{id}(id=${c.id})}"
+                           class="btn btn-xs btn-outline-primary">
+                            <i class="bi bi-journal-text"></i> View
+                        </a>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(agentEntry.value['customers'])}">
+                    <td colspan="4" class="text-center text-muted py-2">No customers</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>.btn-xs { padding: 2px 8px; font-size: .78rem; }</style>
+</main>
+</html>

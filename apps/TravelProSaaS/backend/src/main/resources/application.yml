@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: travelpro-backend
+
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/travelpro?serverTimezone=UTC}
+    username: ${DB_USER:travelpro}
+    password: ${DB_PASS:TravelPro#2026}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: none            # Flyway owns the schema; Hibernate never issues DDL
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+    show-sql: false
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+
+server:
+  port: ${SERVER_PORT:8080}
+
+# Application-specific settings
+travelpro:
+  security:
+    jwt:
+      # CHANGE this secret in production (min 32 chars). Base64 or plain long string.
+      secret: ${JWT_SECRET:change-me-in-prod-this-must-be-at-least-32-bytes-long-secret}
+      access-token-minutes: ${JWT_ACCESS_MINUTES:120}
+  base-currency: ${BASE_CURRENCY:USD}
+
+logging:
+  level:
+    com.travelpro: DEBUG
+    org.hibernate.SQL: INFO

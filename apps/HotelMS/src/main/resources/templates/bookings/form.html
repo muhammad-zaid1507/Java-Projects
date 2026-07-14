@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::main}, 'bookings', 'New Booking')}">
+<main th:fragment="content">
+
+<div class="page-title" th:text="${booking.id != null ? 'Edit Booking' : 'New Booking'}">New Booking</div>
+<div class="page-subtitle">Fill in the booking details below</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="table-card p-4">
+            <form th:action="${booking.id != null ? '/bookings/' + booking.id + '/update' : '/bookings/save'}"
+                  method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <input type="hidden" th:if="${booking.id != null}" name="id" th:value="${booking.id}">
+
+                <!-- Voucher — editable, auto-filled but overridable -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Voucher #
+                        <span class="text-muted small fw-normal" th:if="${booking.id == null}">(auto-generated — you can change it)</span>
+                    </label>
+                    <input type="text" name="voucherNo" class="form-control fw-bold"
+                           th:value="${booking.voucherNo}"
+                           th:readonly="${booking.id != null}"
+                           th:style="${booking.id != null} ? 'background:#f8fafc;color:#2b6cb0;' : 'color:#2b6cb0;'"
+                           placeholder="e.g. 202601" required></div>
+
+                <!-- Agent & Customer -->
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Agent <span class="text-danger">*</span></label>
+                        <select name="agentId" id="agentSelect" class="form-select" required>
+                            <option value="">-- Select Agent --</option>
+                            <option th:each="a : ${agents}"
+                                    th:value="${a.id}"
+                                    th:text="${a.name}"
+                                    th:selected="${booking.agent != null && booking.agent.id == a.id} or ${a.id == selectedAgentId}">
+                            </option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Customer (Ledger) <span class="text-danger">*</span></label>
+                        <select name="customerId" id="customerSelect" class="form-select" required>
+                            <option value="">-- Select Customer --</option>
+                            <option th:each="c : ${customers}"
+                                    th:value="${c.id}"
+                                    th:text="${c.name}"
+                                    th:selected="${booking.customer != null && booking.customer.id == c.id}">
+                            </option>
+                        </select>
+                        <div class="mt-1">
+                            <small class="text-muted">Who owes the money (ledger holder)</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Guest Name -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Guest Name <span class="text-muted small fw-normal">(actual person staying)</span></label>
+                    <input type="text" name="guestName" class="form-control"
+                           th:value="${booking.guestName}" placeholder="e.g. Ahmed Ali, Group of 3...">
+                </div>
+
+                <!-- Room Type -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Room Type <span class="text-danger">*</span></label>
+                    <select name="roomTypeId" id="roomTypeSelect" class="form-select" required>
+                        <option value="">-- Select Room Type --</option>
+                        <optgroup label="Standard Rooms">
+                            <option th:each="rt : ${roomTypes}"
+                                    th:if="${rt.category.name() == 'STANDARD'}"
+                                    th:value="${rt.id}"
+                                    th:attr="data-purchase=${rt.pricePerNight}"
+                                    th:text="${rt.name} + ' — Cost: SAR ' + ${rt.pricePerNight} + '/night'"
+                                    th:selected="${booking.roomType != null && booking.roomType.id == rt.id}">
+                            </option>
+                        </optgroup>
+                        <optgroup label="Premium Rooms">
+                            <option th:each="rt : ${roomTypes}"
+                                    th:if="${rt.category.name() == 'PREMIUM'}"
+                                    th:value="${rt.id}"
+                                    th:attr="data-purchase=${rt.pricePerNight}"
+                                    th:text="${rt.name} + ' — Cost: SAR ' + ${rt.pricePerNight} + '/night'"
+                                    th:selected="${booking.roomType != null && booking.roomType.id == rt.id}">
+                            </option>
+                        </optgroup>
+                    </select>
+                </div>
+
+                <!-- Dates & Rooms -->
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Check In <span class="text-danger">*</span></label>
+                        <input type="date" name="checkIn" id="checkIn" class="form-control"
+                               th:value="${booking.checkIn}" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Check Out <span class="text-danger">*</span></label>
+                        <input type="date" name="checkOut" id="checkOut" class="form-control"
+                               th:value="${booking.checkOut}" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">No. of Rooms <span class="text-danger">*</span></label>
+                        <input type="number" name="noOfRooms" id="noOfRooms" class="form-control" min="1"
+                               th:value="${booking.noOfRooms > 0 ? booking.noOfRooms : 1}" required>
+                    </div>
+                </div>
+
+                <!-- Pricing -->
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Purchase Price/Night <span class="text-muted small fw-normal">(cost)</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text">SAR</span>
+                            <input type="number" name="purchasePricePerNight" id="purchasePrice" class="form-control"
+                                   step="0.01" min="0"
+                                   th:value="${booking.purchasePricePerNight != null and booking.purchasePricePerNight.compareTo(T(java.math.BigDecimal).ZERO) != 0 ? booking.purchasePricePerNight : ''}"
+                                   placeholder="Auto from room type">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Sale Price/Night <span class="text-danger">*</span> <span class="text-muted small fw-normal">(charged to agent)</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text">SAR</span>
+                            <input type="number" name="salePricePerNight" id="salePrice" class="form-control"
+                                   step="0.01" min="0" required
+                                   th:value="${booking.salePricePerNight != null and booking.salePricePerNight.compareTo(T(java.math.BigDecimal).ZERO) != 0 ? booking.salePricePerNight : ''}">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Preview</label>
+                        <div class="table-card p-2" id="pricePreview" style="font-size:.82rem; min-height:38px;">
+                            <span class="text-muted">Fill dates & prices</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Room Numbers (filled after check-in) -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Room Numbers
+                        <span class="text-muted small fw-normal">(fill after check-in, e.g. 101, 102)</span>
+                    </label>
+                    <input type="text" name="roomNumbers" class="form-control"
+                           th:value="${booking.roomNumbers}" placeholder="e.g. 101, 102, 205">
+                </div>
+
+                <!-- Notes -->
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Notes</label>
+                    <textarea name="notes" class="form-control" rows="2"
+                              th:text="${booking.notes}" placeholder="Optional notes..."></textarea>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-check-lg"></i>
+                        <span th:text="${booking.id != null ? 'Update Booking' : 'Create Booking'}">Save</span>
+                    </button>
+                    <a th:href="@{/bookings}" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="table-card p-3 mb-3">
+            <div class="fw-semibold mb-2"><i class="bi bi-calculator text-success me-1"></i>Live Calculation</div>
+            <div id="liveCalc" class="small">
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Nights:</span><span id="calcNights">—</span>
+                </div>
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Rooms:</span><span id="calcRooms">—</span>
+                </div>
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Total Nights:</span><span id="calcTotalNights">—</span>
+                </div>
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Purchase (cost):</span><span id="calcPurchase" class="text-danger">—</span>
+                </div>
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Sale (charged):</span><span id="calcSale" class="text-primary fw-bold">—</span>
+                </div>
+                <div class="d-flex justify-content-between py-1">
+                    <span class="fw-semibold">Profit:</span><span id="calcProfit" class="fw-bold text-success">—</span>
+                </div>
+            </div>
+        </div>
+        <div class="table-card p-3">
+            <div class="fw-semibold mb-2"><i class="bi bi-info-circle text-primary me-1"></i>Tips</div>
+            <ul class="small text-muted mb-0">
+                <li>Select agent first — customer list updates automatically.</li>
+                <li><strong>Customer</strong> = who owes the money (ledger).</li>
+                <li><strong>Guest Name</strong> = who actually stays (can be different).</li>
+                <li><strong>Sale price</strong> = what the agent pays the hotel per room per night. This posts to the ledger.</li>
+                <li><strong>Purchase price</strong> = hotel's cost (auto-filled from room type).</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script>
+function recalc() {
+    const cin = document.getElementById('checkIn').value;
+    const cout = document.getElementById('checkOut').value;
+    const rooms = parseInt(document.getElementById('noOfRooms').value) || 0;
+    const sale = parseFloat(document.getElementById('salePrice').value) || 0;
+    const purchase = parseFloat(document.getElementById('purchasePrice').value) || 0;
+
+    if (!cin || !cout || rooms <= 0) return;
+    const nights = Math.round((new Date(cout) - new Date(cin)) / 86400000);
+    if (nights <= 0) return;
+    const totalNights = nights * rooms;
+    const totalSale = sale * totalNights;
+    const totalPurchase = purchase * totalNights;
+    const profit = totalSale - totalPurchase;
+
+    document.getElementById('calcNights').textContent = nights;
+    document.getElementById('calcRooms').textContent = rooms;
+    document.getElementById('calcTotalNights').textContent = totalNights;
+    document.getElementById('calcPurchase').textContent = 'SAR ' + totalPurchase.toFixed(2);
+    document.getElementById('calcSale').textContent = 'SAR ' + totalSale.toFixed(2);
+    const profitEl = document.getElementById('calcProfit');
+    profitEl.textContent = 'SAR ' + profit.toFixed(2);
+    profitEl.className = 'fw-bold ' + (profit >= 0 ? 'text-success' : 'text-danger');
+}
+
+// Auto-fill purchase price when room type changes
+document.getElementById('roomTypeSelect').addEventListener('change', function() {
+    const selected = this.options[this.selectedIndex];
+    const purchase = selected.getAttribute('data-purchase');
+    if (purchase && document.getElementById('purchasePrice').value === '') {
+        document.getElementById('purchasePrice').value = purchase;
+    }
+    recalc();
+});
+
+['checkIn','checkOut','noOfRooms','salePrice','purchasePrice'].forEach(id => {
+    document.getElementById(id).addEventListener('input', recalc);
+});
+recalc();
+</script>
+</main>
+</html>

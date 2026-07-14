@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8"/>
+<style>
+  body { font-family: Arial, sans-serif; font-size: 11px; margin: 20px; color: #222; }
+  h2 { font-size: 15px; margin: 0 0 2px 0; color: #1a3a5c; }
+  .sub { font-size: 10px; color: #666; margin-bottom: 12px; }
+  .section-title { font-size: 12px; font-weight: bold; color: #fff; padding: 4px 8px;
+                   margin: 14px 0 4px 0; border-radius: 3px; }
+  .arrivals   { background: #1a5c1a; }
+  .departures { background: #7b341e; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+  th { background: #f0f4f8; font-weight: bold; padding: 4px 6px; border: 1px solid #ccc; text-align: left; }
+  td { padding: 4px 6px; border: 1px solid #ddd; }
+  tr:nth-child(even) td { background: #f9f9f9; }
+  .empty { color: #999; font-style: italic; padding: 6px; }
+  .footer { margin-top: 16px; font-size: 9px; color: #999; border-top: 1px solid #eee; padding-top: 4px; }
+</style>
+</head>
+<body>
+<h2 th:text="${hotelName}">Gulnar Taiba Hotel</h2>
+<div class="sub" th:text="'Check-ins &amp; Check-outs Report — ' + ${date} + (${customerFilter} != null ? ' | Filter: ' + ${customerFilter} : '')"></div>
+
+<!-- ARRIVALS -->
+<div class="section-title arrivals">&#x2192; Arrivals (<span th:text="${checkIns.size()}">0</span>)</div>
+<table th:if="${!checkIns.empty}">
+  <thead>
+    <tr>
+      <th>Voucher</th><th>Guest / Customer</th><th>Room Type</th>
+      <th>Rooms</th><th>Room No(s)</th><th>Agent</th><th>Nights</th><th>Check-Out</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr th:each="b : ${checkIns}">
+      <td th:text="${b.voucherNo}"></td>
+      <td th:text="${b.guestName != null and !b.guestName.isBlank()} ? ${b.guestName + ' / ' + b.customer.name} : ${b.customer.name}"></td>
+      <td th:text="${b.roomType.name}"></td>
+      <td th:text="${b.noOfRooms}"></td>
+      <td th:text="${b.roomNumbers ?: '—'}"></td>
+      <td th:text="${b.agent.name}"></td>
+      <td th:text="${b.nights}"></td>
+      <td th:text="${b.checkOut}"></td>
+    </tr>
+  </tbody>
+</table>
+<div class="empty" th:if="${checkIns.empty}">No arrivals on this date.</div>
+
+<!-- DEPARTURES -->
+<div class="section-title departures">&#x2190; Departures (<span th:text="${checkOuts.size()}">0</span>)</div>
+<table th:if="${!checkOuts.empty}">
+  <thead>
+    <tr>
+      <th>Voucher</th><th>Guest / Customer</th><th>Room Type</th>
+      <th>Rooms</th><th>Room No(s)</th><th>Agent</th><th>Check-In</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr th:each="b : ${checkOuts}">
+      <td th:text="${b.voucherNo}"></td>
+      <td th:text="${b.guestName != null and !b.guestName.isBlank()} ? ${b.guestName + ' / ' + b.customer.name} : ${b.customer.name}"></td>
+      <td th:text="${b.roomType.name}"></td>
+      <td th:text="${b.noOfRooms}"></td>
+      <td th:text="${b.roomNumbers ?: '—'}"></td>
+      <td th:text="${b.agent.name}"></td>
+      <td th:text="${b.checkIn}"></td>
+    </tr>
+  </tbody>
+</table>
+<div class="empty" th:if="${checkOuts.empty}">No departures on this date.</div>
+
+<div class="footer" th:text="'Generated on ' + ${generatedOn} + ' | ' + ${hotelName}"></div>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8"/>
+<style>
+  body { font-family: Arial, sans-serif; font-size: 10px; color: #222; margin: 0; padding: 20px; }
+  h1   { font-size: 16px; margin: 0 0 2px 0; }
+  h2   { font-size: 12px; margin: 18px 0 6px 0; border-bottom: 1.5px solid #333; padding-bottom: 3px; }
+  .hotel { font-size: 11px; font-weight: bold; color: #555; }
+  .meta  { color: #777; font-size: 9px; margin-top: 2px; }
+  table  { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+  th     { background: #2c3e50; color: #fff; padding: 5px 7px; text-align: left; font-size: 9px; }
+  td     { padding: 4px 7px; border-bottom: 1px solid #eee; font-size: 9px; }
+  tr:nth-child(even) td { background: #f9f9f9; }
+  .text-right { text-align: right; }
+  .text-center { text-align: center; }
+  .danger { color: #e74c3c; font-weight: bold; }
+  .success { color: #27ae60; font-weight: bold; }
+  .tfoot td { background: #ecf0f1 !important; font-weight: bold; border-top: 2px solid #2c3e50; }
+  .summary { background: #f4f6f8; border: 1px solid #ddd; padding: 8px 12px; margin-bottom: 14px; display: inline-block; }
+</style>
+</head>
+<body>
+
+<div class="hotel">GULNAR TAIBA HOTEL — ARWA TRAVELS</div>
+<h1>Vendor Ledger — <span th:text="${vendor.name}"></span></h1>
+<div class="meta">
+  <span th:if="${vendor.phone}" th:text="'Phone: ' + ${vendor.phone} + '   |   '"></span>
+  Generated: <span th:text="${generatedOn}"></span>
+</div>
+
+<div class="summary" style="margin-top:10px;">
+  Balance Gulnar owes vendor:
+  <strong th:classappend="${vendor.balance.compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'danger' : 'success'"
+          th:text="'SAR ' + ${#numbers.formatDecimal(vendor.balance, 1, 2)}"></strong>
+</div>
+
+<!-- Room Purchases -->
+<h2>Room Purchases</h2>
+<table>
+  <thead>
+    <tr>
+      <th>From</th><th>To</th><th class="text-center">Nights</th>
+      <th class="text-center">Rooms</th><th class="text-right">Cost/Room/Night</th>
+      <th class="text-right">Total Cost (SAR)</th><th>Notes</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr th:each="p : ${purchases}">
+      <td th:text="${p.fromDate}"></td>
+      <td th:text="${p.toDate}"></td>
+      <td class="text-center" th:text="${p.nights}"></td>
+      <td class="text-center" th:text="${p.noOfRooms}"></td>
+      <td class="text-right" th:text="${#numbers.formatDecimal(p.costPerRoomPerNight,1,2)}"></td>
+      <td class="text-right danger" th:text="${#numbers.formatDecimal(p.totalCost,1,2)}"></td>
+      <td th:text="${p.notes ?: '—'}"></td>
+    </tr>
+    <tr th:if="${purchases.empty}"><td colspan="7" class="text-center">No purchases</td></tr>
+  </tbody>
+</table>
+
+<!-- Full Ledger -->
+<h2>Full Ledger</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Date</th><th>Type</th><th>Description</th>
+      <th class="text-right">Debit (SAR)</th>
+      <th class="text-right">Credit (SAR)</th>
+      <th class="text-right">Balance (SAR)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr th:each="e : ${entries}">
+      <td th:text="${e.entryDate}"></td>
+      <td th:text="${e.entryType}"></td>
+      <td th:text="${e.description}"></td>
+      <td class="text-right danger"
+          th:text="${e.debit.compareTo(T(java.math.BigDecimal).ZERO) > 0 ? #numbers.formatDecimal(e.debit,1,2) : ''}"></td>
+      <td class="text-right success"
+          th:text="${e.credit.compareTo(T(java.math.BigDecimal).ZERO) > 0 ? #numbers.formatDecimal(e.credit,1,2) : ''}"></td>
+      <td class="text-right"
+          th:classappend="${e.runningBalance.compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'danger' : 'success'"
+          th:text="${#numbers.formatDecimal(e.runningBalance,1,2)}"></td>
+    </tr>
+    <tr th:if="${entries.empty}"><td colspan="6" class="text-center">No entries</td></tr>
+  </tbody>
+  <tfoot th:if="${!entries.empty}">
+    <tr class="tfoot">
+      <td colspan="5">Closing Balance (Gulnar owes vendor)</td>
+      <td class="text-right"
+          th:classappend="${vendor.balance.compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'danger' : 'success'"
+          th:text="'SAR ' + ${#numbers.formatDecimal(vendor.balance,1,2)}"></td>
+    </tr>
+  </tfoot>
+</table>
+
+</body>
+</html>

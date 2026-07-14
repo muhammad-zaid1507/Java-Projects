@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::main}, 'inventory', 'Inventory')}">
+<main th:fragment="content">
+
+<style>
+/* ── Inventory Grid Styles ── */
+.inv-wrap { overflow-x: auto; width: 100%; }
+.inv-tbl {
+    border-collapse: collapse;
+    font-size: .75rem;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    white-space: nowrap;
+    background: #fff;
+}
+.inv-tbl td, .inv-tbl th {
+    border: 1px solid #b0b8c1;
+    padding: 3px 6px;
+    text-align: center;
+    min-width: 26px;
+}
+/* Label column */
+.inv-lbl {
+    text-align: left !important;
+    font-weight: 600;
+    min-width: 170px;
+    max-width: 170px;
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    background: #fff;
+    padding-left: 8px !important;
+    border-right: 2px solid #7a8a9a !important;
+}
+/* Header row (month + day numbers) */
+.inv-hdr { background: #1a3a5c; color: #fff; font-weight: 700; font-size: .73rem; }
+.inv-hdr .inv-lbl { background: #1a3a5c; color: #fff; }
+/* Section divider */
+.inv-sec { background: #2c5f8a; color: #fff; font-size: .72rem; font-weight: 700; letter-spacing:.5px; }
+.inv-sec .inv-lbl { background: #2c5f8a; color: #fff; }
+/* Booked row */
+.inv-booked { background: #fff; }
+.inv-booked .inv-lbl { background: #fff; }
+/* Rooms row */
+.inv-rooms { background: #f0f4f8; }
+.inv-rooms .inv-lbl { background: #f0f4f8; }
+/* Available row — colored per cell */
+.inv-avail-lbl { background: #d4edda; color: #155724; }
+.cell-ok   { background: #d4edda; color: #155724; font-weight: 700; }
+.cell-zero { background: #f8d7da; color: #721c24; font-weight: 700; }
+.cell-over { background: #f5c6cb; color: #491217; font-weight: 700; }
+/* Weekday row */
+.inv-day { background: #fffde7; color: #5a4a00; font-size: .7rem; }
+.inv-day .inv-lbl { background: #fffde7; color: #5a4a00; }
+/* Day-number row */
+.inv-daynum { background: #fff9c4; color: #3a3000; font-weight: 600; font-size: .7rem; }
+.inv-daynum .inv-lbl { background: #fff9c4; color: #3a3000; }
+/* Grand total rows */
+.inv-grand-rooms { background: #dbeafe; }
+.inv-grand-rooms .inv-lbl { background: #dbeafe; }
+.inv-grand-avail-lbl { background: #bbf7d0; color: #14532d; font-weight: 700; }
+/* Today highlight */
+.today-col { outline: 2px solid #e67e22; outline-offset: -2px; }
+/* Total column */
+.inv-total { background: #f5f5f5; font-weight: 700; border-left: 2px solid #7a8a9a !important; }
+/* Spacer row */
+.inv-spacer { height: 6px; background: #edf2f7; border: none; }
+</style>
+
+<!-- Header bar -->
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+        <div class="page-title">Room Inventory</div>
+        <div class="page-subtitle" th:text="'Today: ' + ${today}"></div>
+    </div>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+        <form th:action="@{/inventory}" method="get" class="d-flex gap-2 align-items-center">
+            <select name="year" class="form-select form-select-sm" style="width:88px;">
+                <option th:each="y : ${#numbers.sequence(2024,2028)}" th:value="${y}"
+                        th:text="${y}" th:selected="${y == year}"></option>
+            </select>
+            <select name="month" class="form-select form-select-sm" style="width:120px;">
+                <option th:each="m : ${#numbers.sequence(1,12)}" th:value="${m}"
+                        th:text="${T(java.time.Month).of(m).getDisplayName(T(java.time.format.TextStyle).FULL, T(java.util.Locale).ENGLISH)}"
+                        th:selected="${m == month}"></option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-primary px-3">Go</button>
+        </form>
+        <a th:href="@{/admin}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-gear"></i> Room Settings
+        </a>
+    </div>
+</div>
+
+<!-- Quick stats -->
+<div class="row g-2 mb-3">
+    <div class="col-6 col-sm-3">
+        <div class="table-card p-3 text-center">
+            <div style="font-size:1.4rem;font-weight:700;color:#1a3a5c;" th:text="${totalRooms}"></div>
+            <div class="text-muted" style="font-size:.78rem;">Total Rooms</div>
+        </div>
+    </div>
+    <div class="col-6 col-sm-3">
+        <div class="table-card p-3 text-center">
+            <div style="font-size:1.4rem;font-weight:700;color:#2c5f8a;" th:text="${quadTotalRooms}"></div>
+            <div class="text-muted" style="font-size:.78rem;">Quad Rooms</div>
+        </div>
+    </div>
+    <div class="col-6 col-sm-3">
+        <div class="table-card p-3 text-center">
+            <div style="font-size:1.4rem;font-weight:700;color:#b7791f;" th:text="${suiteTotalRooms}"></div>
+            <div class="text-muted" style="font-size:.78rem;">Suite Rooms</div>
+        </div>
+    </div>
+    <div class="col-6 col-sm-3">
+        <div class="table-card p-3 text-center">
+            <div style="font-size:1.4rem;font-weight:700;color:#c53030;" th:text="${todayQuadBooked + todaySuiteBooked}"></div>
+            <div class="text-muted" style="font-size:.78rem;">Booked Today</div>
+        </div>
+    </div>
+</div>
+
+<!-- Grid -->
+<div class="table-card p-0">
+    <div class="inv-wrap p-2">
+        <table class="inv-tbl">
+            <tbody>
+
+            <!-- ═══ HEADER: month name + day numbers ═══ -->
+            <tr class="inv-hdr">
+                <td class="inv-lbl" th:text="${monthName.toUpperCase()} + ' ' + ${year}"></td>
+                <td th:each="d : ${#numbers.sequence(1,daysInMonth)}"
+                    th:text="${d}"
+                    th:classappend="${d == today.dayOfMonth and year == today.year and month == today.monthValue} ? ' today-col' : ''"></td>
+                <td class="inv-total">TOT</td>
+            </tr>
+
+            <!-- ═══ QUAD ROOMS SECTION ═══ -->
+            <tr class="inv-sec">
+                <td class="inv-lbl" th:text="'QUAD ROOMS  (' + ${quadTotalRooms} + ')'"></td>
+                <td th:each="d : ${#numbers.sequence(1,daysInMonth)}"
+                    th:classappend="${d == today.dayOfMonth and year == today.year and month == today.monthValue} ? ' today-col' : ''"></td>
+                <td class="inv-total"></td>
+            </tr>
+
+            <tr class="inv-booked">
+                <td class="inv-lbl">TOTAL BOOKED</td>
+                <td th:each="d : ${#numbers.sequence(1,daysInMonth)}"
+                    th:text="${quadBooked[d] > 0 ? quadBooked[d] : ''}"
+                    th:style="${quadBooked[d] > 0 ? 'color:#c0392b;font-weight:600;' : 'color:#ccc;'}"
+                    th:classappend="${d == today.dayOfMonth and year == today.year and month == today.monthValue} ? ' today-col' : ''"></td>
+                <td class="inv-total" style="color:#c0392b;"
+                    th:text="${#aggregates.sum(quadBooked)}"></td>
+            </tr>
+
+            <tr class="inv-rooms">
+                <td class="inv-lbl">TOTAL ROOMS</td>
+                <td th:each="d : ${#numbers.sequence(1,daysInMonth)}"
+                    th:text="${quadTotalRooms + extraStandard[d]}"
+                    th:style="${extraStandard[d] > 0 ? 'color:#1a7a3c;font-weight:700;' : ''}"
+                    th:classappend="${d == today.dayOfMonth and year == today.year and month == today.monthValue} ? ' today-col' : ''"></td>
+                <td class="inv-total" th:text="${quadTotalRooms * daysInMonth + #aggregates.sum(extraStandard)}"></td>
+            </tr>
+
+            <tr>
+                <td class="inv-lbl inv-avail-lbl">TOTAL AVAILABLE</td>
+                <td th:each="d : ${#numbers.sequence(1,daysInMonth)}"
+                    th:text="${quadAvail[d]}"
+                    th:class="${quadAvail[d] <= 0 ? 'cell-zero' : 'cell-ok'}"
+                    th:classappend="${d == today.dayOfMonth and year == today.year and month == today.monthValue} ? ' today-col' : ''"></td>
+                <td class="inv-total cell-ok" th:text="${#aggregates.sum(quadAvail)}"></td>
+            </tr>
+
+            <!-- Islamic calander = weekday row -->
+            <tr class="inv-day">
+                <td class="inv-lbl">ISLAMIC CALENDAR</td>
+                <td th:each="d : ${#numbers.sequence(1,daysInMonth)}"
+                    th:text="${weekdayLabels[d]}"
+                    th:classappend="${d == today.dayOfMonth and year == today.year and month == today.monthValue} ? ' today-col' : ''"></td>
+                <td class="inv-total"></td>
+            </tr>
+            <tr class="inv-daynum">
+                <td class="inv-lbl" th:text="${monthName.substring(0,3).toUpperCase() + ' ' + year}"></td>
+                <td th:each="d : ${#numbers.sequence(1,daysInMonth)}"
+                    th:text="${d}"
+                    th:classappend="${d == today.dayOfMonth and year == today.year and month == today.monthValue} ? ' today-col' : ''"></td>
+                <td class="inv-total"></td>
+            </tr>
+
+            <!-- Spacer -->
+            <tr><td colspan="100" class="inv-spacer"></td></tr>
+
+            <!-- ═══ SUITES SECTION ═══ -->
+            <tr class="inv-sec">
+                <td class="inv-lbl" th:text="'SUITES  (' + ${suiteTotalRooms} + ')'"></td>
+                <td th:each="d : ${#numbers.sequence(1,daysInMonth)}"
+                    th:classappend="${d == today.dayOfMonth and year == today.year and month == today.monthValue} ? ' today-col' : ''"></td>
+                <td class="inv-total"></td>
+            </tr>
+
+            <!-- Per-suite-type rows -->
+            <th:block th:each="sr : ${suiteRows}">
+                <tr class="inv-booked">
+                    <td class="inv-lbl" th:text="${sr.name} + ' — BOOKED'"></td>
+                    <td th:each="d : ${#numbers.sequence(1,daysInMonth)}"
+                        th:text="${sr.booked[d] > 0 ? sr.booked[d] : ''}"
+                        th:style="${sr.booked[d] > 0 ? 'color:#c0392b;font-weight:600;' : 'color:#ccc;'}"
+                        th:classappend="${d == today.dayOfMonth and year == today.year and month == today.monthValue} ? ' today-col' : ''"></td>
+                    <td class="inv-total" style="color:#c0392b;" th:text="${#aggregates.sum(sr.booked)}"></td>
+                </tr>
+                <tr>
+                    <td class="inv-lbl inv-avail-lbl" th:text="${sr.name} + ' — AVAIL'"></td>
+                    <td th:each="d : ${#numbers.sequence(1,daysInMonth)}"
+                        th:text="${sr.avail[d]}"
+                        th:class="${sr.avail[d] <= 0 ? 'cell-zero' : 'cell-ok'}"
+                        th:classappend="${d == today.dayOfMonth and year == today.year and month == today.monthValue} ? ' today-col' : ''"></td>
+                    <td class="inv-total cell-ok" th:text="${#aggregates.sum(sr.avail)}"></td>
+                </tr>
+            </th:block>
+
+            <!-- Suite totals -->
+            <tr class="inv-booked" style="border-top:2px solid #7a8a9a;">
+                <td class="inv-lbl">TOTAL SUITE BOOKED</td>
+                <td th:each="d : ${#numbers.sequence(1,daysInMonth)}"
+                    th:text="${suiteBooked[d] > 0 ? suiteBooked[d] : ''}"
+                    th:style="${suiteBooked[d] > 0 ? 'color:#c0392b;font-weight:600;border-top:2px solid #7a8a9a;' : 'color:#ccc;border-top:2px solid #7a8a9a;'}"
+                    th:classappend="${d == today.dayOfMonth and year == today.year and month == today.monthValue} ? ' today-col' : ''"></td>
+                <td class="inv-total" style="color:#c0392b;border-top:2px solid #7a8a9a;"
+                    th:text="${#aggregates.sum(suiteBooked)}"></td>
+            </tr>
+            <tr>
+                <td class="inv-lbl inv-avail-lbl">TOTAL SUITE AVAIL</td>
+                <td th:each="d : ${#numbers.sequence(1,daysInMonth)}"
+                    th:text="${suiteAvail[d]}"
+                    th:class="${suiteAvail[d] <= 0 ? 'cell-zero' : 'cell-ok'}"
+                    th:classappend="${d == today.dayOfMonth and year == today.year and month == today.monthValue} ? ' today-col' : ''"></td>
+                <td class="inv-total cell-ok" th:text="${#aggregates.sum(suiteAvail)}"></td>
+            </tr>
+
+            <!-- Spacer -->
+            <tr><td colspan="100" class="inv-spacer"></td></tr>
+
+            <!-- ═══ GRAND TOTALS ═══ -->
+            <tr class="inv-grand-rooms" style="border-top:2px solid #1a3a5c;">
+                <td class="inv-lbl">TOTAL ROOMS</td>
+                <td th:each="d : ${#numbers.sequence(1,daysInMonth)}"
+                    th:text="${totalRooms + extraRooms[d]}"
+                    th:style="${extraRooms[d] > 0 ? 'color:#1a7a3c;font-weight:700;border-top:2px solid #1a3a5c;' : 'border-top:2px solid #1a3a5c;'}"
+                    th:classappend="${d == today.dayOfMonth and year == today.year and month == today.monthValue} ? ' today-col' : ''"></td>
+                <td class="inv-total" style="border-top:2px solid #1a3a5c;" th:text="${totalRooms * daysInMonth + #aggregates.sum(extraRooms)}"></td>
+            </tr>
+            <tr>
+                <td class="inv-lbl inv-grand-avail-lbl">TOTAL AVAILABLE</td>
+                <td th:each="d : ${#numbers.sequence(1,daysInMonth)}"
+                    th:text="${totalAvail[d]}"
+                    th:class="${totalAvail[d] <= 0 ? 'cell-zero' : 'cell-ok'}"
+                    th:classappend="${d == today.dayOfMonth and year == today.year and month == today.monthValue} ? ' today-col' : ''"></td>
+                <td class="inv-total cell-ok" th:text="${#aggregates.sum(totalAvail)}"></td>
+            </tr>
+
+            </tbody>
+        </table>
+    </div>
+    <div class="px-3 py-2 border-top d-flex gap-4" style="font-size:.75rem;color:#718096;">
+        <span style="display:inline-flex;align-items:center;gap:5px;">
+            <span style="background:#d4edda;border:1px solid #b0b8c1;padding:1px 8px;border-radius:3px;color:#155724;font-weight:700;">12</span>
+            Available
+        </span>
+        <span style="display:inline-flex;align-items:center;gap:5px;">
+            <span style="background:#f8d7da;border:1px solid #b0b8c1;padding:1px 8px;border-radius:3px;color:#721c24;font-weight:700;">0</span>
+            Fully Booked
+        </span>
+        <span style="display:inline-flex;align-items:center;gap:5px;">
+            <span style="border:2px solid #e67e22;padding:1px 8px;border-radius:3px;font-weight:700;">7</span>
+            Today
+        </span>
+    </div>
+</div>
+
+</main>
+</html>

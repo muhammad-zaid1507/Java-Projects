@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::main}, 'bookings', 'Booking Detail')}">
+<main th:fragment="content">
+
+<div class="d-flex justify-content-between align-items-start mb-3">
+    <div>
+        <div class="page-title" th:text="'Booking: ' + ${booking.voucherNo}"></div>
+        <div class="page-subtitle">Booking details and status</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a th:href="@{/bookings/{id}/edit(id=${booking.id})}"
+           class="btn btn-outline-primary"
+           th:if="${booking.status == T(com.hotel.hms.entity.Booking.Status).CONFIRMED}">
+            <i class="bi bi-pencil"></i> Edit
+        </a>
+        <a th:href="@{/bookings}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="table-card p-4">
+            <h6 class="fw-bold mb-3 text-muted text-uppercase" style="font-size:.75rem;letter-spacing:.07em;">Booking Info</h6>
+            <table class="table table-borderless mb-0" style="font-size:.92rem;">
+                <tr><th style="width:140px;" class="text-muted">Voucher #</th>
+                    <td class="fw-bold" th:text="${booking.voucherNo}"></td></tr>
+                <tr><th class="text-muted">Status</th>
+                    <td><span class="badge" th:classappend="'badge-' + ${booking.status.name().toLowerCase()}"
+                              th:text="${booking.status}"></span></td></tr>
+                <tr><th class="text-muted">Agent</th>
+                    <td th:text="${booking.agent.name}"></td></tr>
+                <tr><th class="text-muted">Customer</th>
+                    <td><a th:href="@{/customers/{id}(id=${booking.customer.id})}"
+                           th:text="${booking.customer.name}" class="text-decoration-none"></a></td></tr>
+                <tr><th class="text-muted">Room Type</th>
+                    <td th:text="${booking.roomType.name}"></td></tr>
+                <tr><th class="text-muted">No. of Rooms</th>
+                    <td th:text="${booking.noOfRooms}"></td></tr>
+            </table>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="table-card p-4">
+            <h6 class="fw-bold mb-3 text-muted text-uppercase" style="font-size:.75rem;letter-spacing:.07em;">Stay & Billing</h6>
+            <table class="table table-borderless mb-0" style="font-size:.92rem;">
+                <tr><th style="width:140px;" class="text-muted">Check In</th>
+                    <td th:text="${booking.checkIn}"></td></tr>
+                <tr><th class="text-muted">Check Out</th>
+                    <td th:text="${booking.checkOut}"></td></tr>
+                <tr><th class="text-muted">Nights</th>
+                    <td th:text="${booking.nights}"></td></tr>
+                <tr><th class="text-muted">Total Nights</th>
+                    <td th:text="${booking.totalNights}"></td></tr>
+                <tr><th class="text-muted">Rate/Night</th>
+                    <td th:text="'SAR ' + ${booking.roomType.pricePerNight}"></td></tr>
+                <tr><th class="text-muted">Total Amount</th>
+                    <td class="fw-bold text-danger fs-5"
+                        th:text="'SAR ' + ${#numbers.formatDecimal(booking.totalAmount, 1, 2)}"></td></tr>
+            </table>
+        </div>
+    </div>
+    <div class="col-12" th:if="${booking.notes != null and !booking.notes.isBlank()}">
+        <div class="table-card p-3">
+            <span class="text-muted small fw-semibold">Notes:</span>
+            <span class="ms-2 small" th:text="${booking.notes}"></span>
+        </div>
+    </div>
+</div>
+
+</main>
+</html>

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::main}, 'dashboard', 'Dashboard')}">
+<main th:fragment="content">
+
+<div class="page-title">Dashboard</div>
+<div class="page-subtitle" th:text="'Today: ' + ${today}"></div>
+
+<!-- Stat Cards Row 1 -->
+<div class="row g-3 mb-3">
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card bg-white">
+            <div class="stat-icon" style="background:#ebf8ff;">
+                <i class="bi bi-door-open" style="color:#2b6cb0;"></i>
+            </div>
+            <div>
+                <div class="stat-value" th:text="${roomsOccupied}">0</div>
+                <div class="stat-label">Rooms Occupied Today</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card bg-white">
+            <div class="stat-icon" style="background:#f0fff4;">
+                <i class="bi bi-graph-up-arrow" style="color:#276749;"></i>
+            </div>
+            <div>
+                <div class="stat-value" style="font-size:1.3rem;"
+                     th:text="'SAR ' + ${#numbers.formatDecimal(revenueThisMonth, 1, 0)}">0</div>
+                <div class="stat-label">Revenue This Month</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card bg-white">
+            <div class="stat-icon" style="background:#fff5f5;">
+                <i class="bi bi-exclamation-circle" style="color:#c53030;"></i>
+            </div>
+            <div>
+                <div class="stat-value" style="font-size:1.3rem; color:#c53030;"
+                     th:text="'SAR ' + ${#numbers.formatDecimal(totalOutstanding, 1, 0)}">0</div>
+                <div class="stat-label">Outstanding Balances</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card bg-white">
+            <div class="stat-icon" style="background:#fffaf0;">
+                <i class="bi bi-calendar-check" style="color:#c05621;"></i>
+            </div>
+            <div>
+                <div class="stat-value" th:text="${occupiedToday.size()}">0</div>
+                <div class="stat-label">Active Bookings Today</div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Stat Cards Row 2 -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card bg-white">
+            <div class="stat-icon" style="background:#f0fff4;">
+                <i class="bi bi-box-arrow-in-right" style="color:#276749;"></i>
+            </div>
+            <div>
+                <div class="stat-value" th:text="${checkInsToday}">0</div>
+                <div class="stat-label">Check-ins Today</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card bg-white">
+            <div class="stat-icon" style="background:#ebf8ff;">
+                <i class="bi bi-box-arrow-right" style="color:#2b6cb0;"></i>
+            </div>
+            <div>
+                <div class="stat-value" th:text="${checkOutsToday}">0</div>
+                <div class="stat-label">Check-outs Today</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card bg-white">
+            <div class="stat-icon" style="background:#f0fff4;">
+                <i class="bi bi-people" style="color:#276749;"></i>
+            </div>
+            <div>
+                <div class="stat-value" th:text="${totalCustomers}">0</div>
+                <div class="stat-label">Total Customers</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card bg-white">
+            <div class="stat-icon" style="background:#faf5ff;">
+                <i class="bi bi-briefcase" style="color:#553c9a;"></i>
+            </div>
+            <div>
+                <div class="stat-value" th:text="${totalAgents}">0</div>
+                <div class="stat-label">Agents</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Today's Occupancy -->
+    <div class="col-lg-5">
+        <div class="table-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-door-open me-2 text-primary"></i>Occupied Today</span>
+                <a th:href="@{/bookings/new}" class="btn btn-sm btn-primary">
+                    <i class="bi bi-plus"></i> New Booking
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Customer</th>
+                            <th>Agent</th>
+                            <th>Rooms</th>
+                            <th>Check Out</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="b : ${occupiedToday}">
+                            <td th:text="${b.customer.name}"></td>
+                            <td><span class="badge bg-secondary" th:text="${b.agent.name}"></span></td>
+                            <td th:text="${b.noOfRooms}"></td>
+                            <td th:text="${b.checkOut}"></td>
+                        </tr>
+                        <tr th:if="${occupiedToday.empty}">
+                            <td colspan="4" class="text-center text-muted py-3">No guests today</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Bookings -->
+    <div class="col-lg-7">
+        <div class="table-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-clock-history me-2 text-primary"></i>Recent Bookings</span>
+                <a th:href="@{/bookings}" class="btn btn-sm btn-outline-secondary">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Voucher</th>
+                            <th>Agent</th>
+                            <th>Customer</th>
+                            <th>Check In</th>
+                            <th>Rooms</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="b : ${recentBookings}">
+                            <td>
+                                <a th:href="@{/bookings/{id}(id=${b.id})}"
+                                   th:text="${b.voucherNo}" class="fw-semibold text-decoration-none"></a>
+                            </td>
+                            <td th:text="${b.agent.name}"></td>
+                            <td th:text="${b.customer.name}"></td>
+                            <td th:text="${b.checkIn}"></td>
+                            <td th:text="${b.noOfRooms}"></td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="'badge-' + ${b.status.name().toLowerCase()}"
+                                      th:text="${b.status}"></span>
+                            </td>
+                        </tr>
+                        <tr th:if="${recentBookings.empty}">
+                            <td colspan="6" class="text-center text-muted py-3">No bookings yet</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+</main>
+</html>

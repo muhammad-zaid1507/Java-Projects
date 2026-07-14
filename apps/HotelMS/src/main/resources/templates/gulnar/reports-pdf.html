@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8"/>
+<style>
+  body { font-family: Arial, sans-serif; font-size: 10px; color: #222; margin: 0; padding: 20px; }
+  h1   { font-size: 16px; margin: 0 0 2px 0; }
+  h2   { font-size: 12px; margin: 18px 0 6px 0; border-bottom: 1.5px solid #333; padding-bottom: 3px; }
+  .header { margin-bottom: 14px; }
+  .hotel  { font-size: 11px; font-weight: bold; color: #555; }
+  .meta   { color: #777; font-size: 9px; margin-top: 2px; }
+  table   { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+  th      { background: #2c3e50; color: #fff; padding: 5px 7px; text-align: left; font-size: 9px; }
+  td      { padding: 4px 7px; border-bottom: 1px solid #eee; font-size: 9px; }
+  tr:nth-child(even) td { background: #f9f9f9; }
+  .text-right  { text-align: right; }
+  .text-center { text-align: center; }
+  .profit { color: #27ae60; font-weight: bold; }
+  .loss   { color: #e74c3c; font-weight: bold; }
+  .tfoot td { background: #ecf0f1 !important; font-weight: bold; border-top: 2px solid #2c3e50; }
+  .summary-grid { display: table; width: 100%; margin-bottom: 14px; }
+  .summary-cell { display: table-cell; width: 33%; text-align: center; background: #f4f6f8;
+                  border: 1px solid #ddd; padding: 8px 4px; }
+  .summary-label { font-size: 8px; color: #777; margin-bottom: 3px; }
+  .summary-value { font-size: 13px; font-weight: bold; }
+  .badge-charge { background: #f39c12; color: #fff; padding: 1px 5px; border-radius: 3px; font-size: 8px; }
+  .badge-cancel { background: #3498db; color: #fff; padding: 1px 5px; border-radius: 3px; font-size: 8px; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="hotel">GULNAR TAIBA HOTEL — ARWA TRAVELS</div>
+  <h1>Gulnar Financial Report</h1>
+  <div class="meta">Al Markaziyah, Madinah Al Munawwarah, Saudi Arabia &nbsp;|&nbsp; Generated: <span th:text="${generatedOn}"></span></div>
+</div>
+
+<!-- Summary -->
+<div class="summary-grid">
+  <div class="summary-cell">
+    <div class="summary-label">Total Revenue</div>
+    <div class="summary-value" style="color:#2980b9;"
+         th:text="'SAR ' + ${#numbers.formatDecimal(totalRevenue, 1, 2)}"></div>
+  </div>
+  <div class="summary-cell">
+    <div class="summary-label">Total Cost (362/room/night)</div>
+    <div class="summary-value" style="color:#555;"
+         th:text="'SAR ' + ${#numbers.formatDecimal(totalCost, 1, 2)}"></div>
+  </div>
+  <div class="summary-cell">
+    <div class="summary-label">Net Profit / Loss</div>
+    <div class="summary-value"
+         th:classappend="${totalProfit.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'profit' : 'loss'"
+         th:text="'SAR ' + ${#numbers.formatDecimal(totalProfit, 1, 2)}"></div>
+  </div>
+</div>
+
+<!-- Monthly P&L -->
+<h2>Monthly P&amp;L</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Month</th>
+      <th class="text-right">Revenue (SAR)</th>
+      <th class="text-right">Cost (SAR)</th>
+      <th class="text-right">Profit / Loss (SAR)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr th:each="month : ${monthlyRevenue}">
+      <td th:text="${month.key}"></td>
+      <td class="text-right" style="color:#2980b9;" th:text="${#numbers.formatDecimal(month.value, 1, 2)}"></td>
+      <td class="text-right" th:text="${#numbers.formatDecimal(monthlyCost[month.key], 1, 2)}"></td>
+      <td class="text-right"
+          th:classappend="${monthlyProfit[month.key].compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'profit' : 'loss'"
+          th:text="${#numbers.formatDecimal(monthlyProfit[month.key], 1, 2)}"></td>
+    </tr>
+    <tr th:if="${monthlyRevenue.empty}"><td colspan="4" class="text-center">No data</td></tr>
+  </tbody>
+  <tfoot th:if="${!monthlyRevenue.empty}">
+    <tr class="tfoot">
+      <td>TOTAL</td>
+      <td class="text-right" style="color:#2980b9;" th:text="${#numbers.formatDecimal(totalRevenue, 1, 2)}"></td>
+      <td class="text-right" th:text="${#numbers.formatDecimal(totalCost, 1, 2)}"></td>
+      <td class="text-right"
+          th:classappend="${totalProfit.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'profit' : 'loss'"
+          th:text="${#numbers.formatDecimal(totalProfit, 1, 2)}"></td>
+    </tr>
+  </tfoot>
+</table>
+
+<!-- Per Agent -->
+<h2>Per Agent Summary</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Agent</th>
+      <th class="text-right">Revenue (SAR)</th>
+      <th class="text-right">Cost (SAR)</th>
+      <th class="text-right">Profit / Loss (SAR)</th>
+      <th class="text-right">Balance Owed (SAR)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr th:each="a : ${agents}">
+      <td style="font-weight:bold;" th:text="${a.name}"></td>
+      <td class="text-right" style="color:#2980b9;" th:text="${#numbers.formatDecimal(agentRevenue[a.id], 1, 2)}"></td>
+      <td class="text-right" th:text="${#numbers.formatDecimal(agentCost[a.id], 1, 2)}"></td>
+      <td class="text-right"
+          th:classappend="${agentProfit[a.id].compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'profit' : 'loss'"
+          th:text="${#numbers.formatDecimal(agentProfit[a.id], 1, 2)}"></td>
+      <td class="text-right"
+          th:classappend="${a.gulnarBalance.compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'loss' : 'profit'"
+          th:text="${#numbers.formatDecimal(a.gulnarBalance, 1, 2)}"></td>
+    </tr>
+  </tbody>
+  <tfoot>
+    <tr class="tfoot">
+      <td>TOTAL</td>
+      <td class="text-right" style="color:#2980b9;" th:text="${#numbers.formatDecimal(totalRevenue, 1, 2)}"></td>
+      <td class="text-right" th:text="${#numbers.formatDecimal(totalCost, 1, 2)}"></td>
+      <td class="text-right"
+          th:classappend="${totalProfit.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'profit' : 'loss'"
+          th:text="${#numbers.formatDecimal(totalProfit, 1, 2)}"></td>
+      <td></td>
+    </tr>
+  </tfoot>
+</table>
+
+<!-- Booking Detail -->
+<h2>Booking-wise Detail</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Date</th>
+      <th>Voucher</th>
+      <th>Agent</th>
+      <th>Type</th>
+      <th>Description</th>
+      <th class="text-right">Sold At</th>
+      <th class="text-right">Cost</th>
+      <th class="text-right">P&amp;L</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr th:each="e : ${charges}">
+      <td th:text="${e.entryDate}"></td>
+      <td th:text="${e.reference ?: '—'}"></td>
+      <td th:text="${e.agent.name}"></td>
+      <td>
+        <span th:if="${e.entryType.name() == 'CHARGE'}" class="badge-charge">CHARGE</span>
+        <span th:if="${e.entryType.name() == 'CANCELLATION'}" class="badge-cancel">CANCEL</span>
+      </td>
+      <td th:text="${e.description}"></td>
+      <td class="text-right" style="color:#2980b9;"
+          th:text="${e.entryType.name() == 'CHARGE' ? #numbers.formatDecimal(e.debit, 1, 2) : '(' + #numbers.formatDecimal(e.credit, 1, 2) + ')'}"></td>
+      <td class="text-right"
+          th:text="${e.gulnarCost != null ? #numbers.formatDecimal(e.gulnarCost.abs(), 1, 2) : '—'}"></td>
+      <td class="text-right"
+          th:if="${e.entryType.name() == 'CHARGE'}"
+          th:classappend="${e.gulnarProfit.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'profit' : 'loss'"
+          th:text="${#numbers.formatDecimal(e.gulnarProfit, 1, 2)}"></td>
+      <td th:if="${e.entryType.name() != 'CHARGE'}" class="text-right">—</td>
+    </tr>
+    <tr th:if="${charges.empty}"><td colspan="8" class="text-center">No bookings yet</td></tr>
+  </tbody>
+</table>
+
+</body>
+</html>

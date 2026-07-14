@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title th:text="'Receipt #' + ${entry.id}">Receipt</title>
+<style>
+  @page { size: A5; margin: 10mm 14mm 14mm 14mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #000; background: #fff; }
+
+  .vc { max-width: 500px; margin: 10px auto; border: 1px solid #999; background: #fff; }
+
+  .vc-logo { padding: 10px 16px 8px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; align-items: center; }
+  .vc-logo img { height: 50px; }
+  .vc-hotel-info { text-align: right; font-size: 9px; color: #333; line-height: 1.7; }
+  .vc-hotel-info .hn { font-size: 12px; font-weight: 900; color: #000; text-transform: uppercase; letter-spacing: 1px; }
+
+  .green-banner { background: #1a5c1a; color: #fff; text-align: center; font-size: 13px; font-weight: 700; padding: 5px 0; letter-spacing: 2px; text-transform: uppercase; }
+
+  .receipt-no { text-align: center; padding: 8px; font-size: 10px; color: #555; border-bottom: 1px dashed #ccc; }
+  .receipt-no span { font-size: 15px; font-weight: 900; color: #1a5c1a; }
+
+  .info-section { padding: 10px 16px 6px; }
+  .info-row { display: flex; align-items: baseline; margin-bottom: 5px; font-size: 10.5px; }
+  .info-label { font-weight: 700; width: 100px; flex-shrink: 0; text-transform: uppercase; font-size: 9.5px; }
+  .info-colon { margin-right: 8px; color: #333; }
+  .info-value { color: #000; }
+
+  .amount-box { margin: 10px 16px; background: #f0fdf4; border: 1.5px solid #1a5c1a; border-radius: 6px; padding: 12px 16px; text-align: center; }
+  .amount-label { font-size: 10px; color: #555; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .amount-value { font-size: 22px; font-weight: 900; color: #1a5c1a; }
+
+  .balance-row { padding: 6px 16px 10px; text-align: center; font-size: 10px; color: #555; }
+  .balance-row strong { font-size: 12px; }
+
+  .footer-note { padding: 8px 16px 12px; border-top: 1px solid #eee; font-size: 9px; color: #888; text-align: center; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="vc">
+
+  <div class="vc-logo">
+    <img th:src="${logoBase64}" alt="Logo" th:if="${logoBase64 != null and !logoBase64.isEmpty()}"/>
+    <div class="vc-hotel-info">
+      <div class="hn" th:text="${hotelName}">GULNAR TAIBA HOTEL</div>
+      <div th:text="${hotelAddress}"></div>
+      <div th:if="${hotelPhone != null and !hotelPhone.isEmpty()}" th:text="'Tel: ' + ${hotelPhone}"></div>
+      <div th:if="${hotelPhone2 != null and !hotelPhone2.isEmpty()}" th:text="'Tel: ' + ${hotelPhone2}"></div>
+    </div>
+  </div>
+
+  <div class="green-banner">PAYMENT RECEIPT</div>
+
+  <div class="receipt-no">
+    Receipt No: <span th:text="'REC-' + ${entry.id}">REC-42</span>
+  </div>
+
+  <div class="info-section">
+    <div class="info-row">
+      <span class="info-label">Date</span>
+      <span class="info-colon">:</span>
+      <span class="info-value" th:text="${#temporals.format(entry.entryDate, 'dd-MMM-yyyy')}">01-Jan-2026</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Received From</span>
+      <span class="info-colon">:</span>
+      <span class="info-value fw-bold" th:text="${customer.name}">Customer Name</span>
+    </div>
+    <div class="info-row">
+      <span class="info-label">Agent</span>
+      <span class="info-colon">:</span>
+      <span class="info-value" th:text="${customer.agent.name}">Agent Name</span>
+    </div>
+    <div class="info-row" th:if="${entry.description != null and !entry.description.isBlank()}">
+      <span class="info-label">Note</span>
+      <span class="info-colon">:</span>
+      <span class="info-value" th:text="${entry.description}"></span>
+    </div>
+  </div>
+
+  <div class="amount-box">
+    <div class="amount-label">Amount Received</div>
+    <div class="amount-value" th:text="'SAR ' + ${#numbers.formatDecimal(entry.credit, 1, 2)}">SAR 0.00</div>
+  </div>
+
+  <div class="balance-row">
+    Remaining Balance:
+    <strong th:text="'SAR ' + ${#numbers.formatDecimal(entry.runningBalance, 1, 2)}"
+            th:style="${entry.runningBalance.compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'color:#c0392b' : 'color:#1a5c1a'">
+    </strong>
+  </div>
+
+  <div class="footer-note">
+    This is a computer-generated receipt and does not require a signature.<br/>
+    Thank you for your payment. Please keep this receipt for your records.
+  </div>
+
+</div>
+</body>
+</html>

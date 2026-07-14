@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::main}, 'gulnar', 'Gulnar Reports')}">
+<main th:fragment="content">
+
+<div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+    <div>
+        <div class="page-title">Gulnar Reports</div>
+        <div class="page-subtitle">Monthly P&amp;L · Agent Summary · Booking Detail</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a th:href="@{/gulnar}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+        <a th:href="@{/gulnar/reports/pdf}" target="_blank" class="btn btn-danger">
+            <i class="bi bi-file-earmark-pdf"></i> Export PDF
+        </a>
+        <a th:href="@{/gulnar/reports/export.xlsx}" class="btn btn-outline-success">
+            <i class="bi bi-file-earmark-excel"></i> Export Excel
+        </a>
+    </div>
+</div>
+
+<!-- ══ SUMMARY CARDS ══ -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-4">
+        <div class="table-card text-center p-3">
+            <div class="text-muted small mb-1">Total Revenue</div>
+            <div class="fs-4 fw-bold text-primary"
+                 th:text="'SAR ' + ${#numbers.formatDecimal(totalRevenue, 1, 2)}"></div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="table-card text-center p-3">
+            <div class="text-muted small mb-1">Total Cost (362/room/night)</div>
+            <div class="fs-4 fw-bold text-secondary"
+                 th:text="'SAR ' + ${#numbers.formatDecimal(totalCost, 1, 2)}"></div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="table-card text-center p-3">
+            <div class="text-muted small mb-1">Gulnar Net P&amp;L</div>
+            <div class="fs-4 fw-bold"
+                 th:classappend="${totalProfit.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'text-success' : 'text-danger'"
+                 th:text="'SAR ' + ${#numbers.formatDecimal(totalProfit, 1, 2)}"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ══ MONTHLY P&L ══ -->
+<div class="table-card mb-4">
+    <div class="card-header fw-semibold">
+        <i class="bi bi-calendar3 text-primary me-2"></i>Monthly P&amp;L
+    </div>
+    <div class="table-responsive">
+        <table class="table mb-0" style="font-size:.88rem;">
+            <thead>
+                <tr>
+                    <th>Month</th>
+                    <th class="text-end">Revenue (SAR)</th>
+                    <th class="text-end">Cost (SAR)</th>
+                    <th class="text-end">Profit / Loss (SAR)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="month : ${monthlyRevenue}">
+                    <td class="fw-semibold" th:text="${month.key}"></td>
+                    <td class="text-end text-primary"
+                        th:text="${#numbers.formatDecimal(month.value, 1, 2)}"></td>
+                    <td class="text-end text-muted"
+                        th:text="${#numbers.formatDecimal(monthlyCost[month.key], 1, 2)}"></td>
+                    <td class="text-end fw-bold"
+                        th:classappend="${monthlyProfit[month.key].compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'text-success' : 'text-danger'"
+                        th:text="${#numbers.formatDecimal(monthlyProfit[month.key], 1, 2)}"></td>
+                </tr>
+                <tr th:if="${monthlyRevenue.empty}">
+                    <td colspan="4" class="text-center text-muted py-3">No data yet</td>
+                </tr>
+            </tbody>
+            <tfoot th:if="${!monthlyRevenue.empty}" class="table-light fw-bold">
+                <tr>
+                    <td>TOTAL</td>
+                    <td class="text-end text-primary"
+                        th:text="${#numbers.formatDecimal(totalRevenue, 1, 2)}"></td>
+                    <td class="text-end text-muted"
+                        th:text="${#numbers.formatDecimal(totalCost, 1, 2)}"></td>
+                    <td class="text-end"
+                        th:classappend="${totalProfit.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'text-success' : 'text-danger'"
+                        th:text="${#numbers.formatDecimal(totalProfit, 1, 2)}"></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+<!-- ══ PER AGENT SUMMARY ══ -->
+<div class="table-card mb-4">
+    <div class="card-header fw-semibold">
+        <i class="bi bi-people text-primary me-2"></i>Per Agent Summary
+    </div>
+    <div class="table-responsive">
+        <table class="table mb-0" style="font-size:.88rem;">
+            <thead>
+                <tr>
+                    <th>Agent</th>
+                    <th class="text-end">Revenue (SAR)</th>
+                    <th class="text-end">Cost (SAR)</th>
+                    <th class="text-end">Profit / Loss (SAR)</th>
+                    <th class="text-end">Balance Owed (SAR)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="a : ${agents}">
+                    <td class="fw-semibold">
+                        <a th:href="@{/gulnar/agent/__${a.id}__}" th:text="${a.name}"></a>
+                    </td>
+                    <td class="text-end text-primary"
+                        th:text="${#numbers.formatDecimal(agentRevenue[a.id], 1, 2)}"></td>
+                    <td class="text-end text-muted"
+                        th:text="${#numbers.formatDecimal(agentCost[a.id], 1, 2)}"></td>
+                    <td class="text-end fw-bold"
+                        th:classappend="${agentProfit[a.id].compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'text-success' : 'text-danger'"
+                        th:text="${#numbers.formatDecimal(agentProfit[a.id], 1, 2)}"></td>
+                    <td class="text-end fw-bold"
+                        th:classappend="${a.gulnarBalance.compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'text-danger' : 'text-success'"
+                        th:text="${#numbers.formatDecimal(a.gulnarBalance, 1, 2)}"></td>
+                </tr>
+            </tbody>
+            <tfoot class="table-light fw-bold">
+                <tr>
+                    <td>TOTAL</td>
+                    <td class="text-end text-primary"
+                        th:text="${#numbers.formatDecimal(totalRevenue, 1, 2)}"></td>
+                    <td class="text-end text-muted"
+                        th:text="${#numbers.formatDecimal(totalCost, 1, 2)}"></td>
+                    <td class="text-end"
+                        th:classappend="${totalProfit.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'text-success' : 'text-danger'"
+                        th:text="${#numbers.formatDecimal(totalProfit, 1, 2)}"></td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+<!-- ══ BOOKING DETAIL ══ -->
+<div class="table-card mb-4">
+    <div class="card-header fw-semibold">
+        <i class="bi bi-list-ul text-primary me-2"></i>Booking-wise Detail
+    </div>
+    <div class="table-responsive">
+        <table class="table mb-0" style="font-size:.83rem;">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Voucher</th>
+                    <th>Agent</th>
+                    <th>Type</th>
+                    <th>Description</th>
+                    <th class="text-end">Sold At (SAR)</th>
+                    <th class="text-end">Gulnar Cost (SAR)</th>
+                    <th class="text-end">P&amp;L (SAR)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="e : ${charges}">
+                    <td th:text="${e.entryDate}"></td>
+                    <td><small class="text-muted" th:text="${e.reference ?: '—'}"></small></td>
+                    <td class="fw-semibold" th:text="${e.agent.name}"></td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${e.entryType.name() == 'CHARGE'} ? 'bg-warning text-dark' : 'bg-info text-dark'"
+                              th:text="${e.entryType}"></span>
+                    </td>
+                    <td style="max-width:200px;" th:text="${e.description}"></td>
+                    <td class="text-end text-primary fw-semibold"
+                        th:text="${e.entryType.name() == 'CHARGE' ? #numbers.formatDecimal(e.debit, 1, 2) : '(' + #numbers.formatDecimal(e.credit, 1, 2) + ')'}"></td>
+                    <td class="text-end text-muted"
+                        th:text="${e.gulnarCost != null ? #numbers.formatDecimal(e.gulnarCost.abs(), 1, 2) : '—'}"></td>
+                    <td class="text-end fw-bold"
+                        th:if="${e.entryType.name() == 'CHARGE'}"
+                        th:classappend="${e.gulnarProfit.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'text-success' : 'text-danger'"
+                        th:text="${#numbers.formatDecimal(e.gulnarProfit, 1, 2)}"></td>
+                    <td th:if="${e.entryType.name() != 'CHARGE'}" class="text-end text-muted">—</td>
+                </tr>
+                <tr th:if="${charges.empty}">
+                    <td colspan="8" class="text-center text-muted py-3">No bookings yet</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="text-muted small text-end">
+    Generated on: <span th:text="${generatedOn}"></span>
+</div>
+
+</main>
+</html>

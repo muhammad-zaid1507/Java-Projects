@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::main}, 'customers', 'New Customer')}">
+<main th:fragment="content">
+
+<div class="page-title">New Customer</div>
+<div class="page-subtitle">Add a customer under an agent</div>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="table-card p-4">
+            <form th:action="@{/customers/save}" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <input type="hidden" name="id" th:value="${customer.id}">
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Agent <span class="text-danger">*</span></label>
+                    <select name="agentId" class="form-select" required
+                            th:disabled="${agentLocked}">
+                        <option value="">-- Select Agent --</option>
+                        <option th:each="a : ${agents}" th:value="${a.id}" th:text="${a.name}"
+                                th:selected="${a.id == selectedAgentId}"></option>
+                    </select>
+                    <!-- hidden field preserves value when select is disabled -->
+                    <input th:if="${agentLocked}" type="hidden" name="agentId" th:value="${selectedAgentId}">
+                    <div th:if="${agentLocked}" class="form-text text-warning">
+                        <i class="bi bi-lock-fill"></i> Agent cannot be changed — this customer already has bookings.
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Customer Name <span class="text-danger">*</span></label>
+                    <input type="text" name="name" class="form-control"
+                           th:value="${customer.name}" placeholder="Full name" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Phone</label>
+                    <input type="text" name="phone" class="form-control"
+                           th:value="${customer.phone}" placeholder="+966 ...">
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Notes</label>
+                    <textarea name="notes" class="form-control" rows="2"
+                              th:text="${customer.notes}" placeholder="Optional..."></textarea>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-check-lg"></i> Save Customer
+                    </button>
+                    <a th:href="@{/customers}" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+</main>
+</html>

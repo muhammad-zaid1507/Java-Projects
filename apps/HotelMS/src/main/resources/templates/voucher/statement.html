@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title th:text="'Statement - ' + ${customer.name}">Statement</title>
+<style>
+  @page { size: A4; margin: 10mm 14mm 14mm 14mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; color: #000; background: #fff; }
+
+  .vc { max-width: 720px; margin: 10px auto; border: 1px solid #999; background: #fff; }
+
+  .vc-logo { padding: 12px 20px 8px; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; align-items: center; }
+  .vc-logo img { height: 55px; }
+  .vc-hotel-info { text-align: right; font-size: 9.5px; color: #333; line-height: 1.7; }
+  .vc-hotel-info .hn { font-size: 13px; font-weight: 900; color: #000; text-transform: uppercase; letter-spacing: 1px; }
+
+  .blue-banner { background: #1a3a6b; color: #fff; text-align: center; font-size: 13px; font-weight: 700; padding: 5px 0; letter-spacing: 2px; text-transform: uppercase; }
+
+  .info-section { padding: 10px 20px 6px; display: flex; justify-content: space-between; }
+  .info-block { font-size: 10.5px; }
+  .info-block .lbl { font-weight: 700; font-size: 9.5px; text-transform: uppercase; color: #555; }
+  .info-block .val { font-size: 12px; font-weight: 700; color: #000; }
+  .info-block .sub { font-size: 9.5px; color: #555; margin-top: 1px; }
+
+  .tbl-wrap { padding: 0 20px 14px; }
+  .stmt-tbl { width: 100%; border-collapse: collapse; font-size: 9.5px; margin-top: 8px; }
+  .stmt-tbl th { background: #1a3a6b; color: #fff; padding: 5px 7px; text-align: center; font-size: 9px; text-transform: uppercase; letter-spacing: .4px; border: 1px solid #2a4a8b; }
+  .stmt-tbl th.left { text-align: left; }
+  .stmt-tbl td { padding: 5px 7px; border: 1px solid #ccc; vertical-align: middle; }
+  .stmt-tbl td.right { text-align: right; }
+  .stmt-tbl td.center { text-align: center; }
+  .stmt-tbl tbody tr:nth-child(even) td { background: #f7f9fc; }
+  .stmt-tbl .debit { color: #c0392b; font-weight: 600; }
+  .stmt-tbl .credit { color: #1a5c1a; font-weight: 600; }
+  .stmt-tbl .bal-pos { color: #c0392b; font-weight: 700; }
+  .stmt-tbl .bal-zero { color: #1a5c1a; font-weight: 700; }
+
+  .badge-charge { background:#fff3cd; color:#856404; border-radius:3px; padding:1px 5px; font-size:8px; font-weight:700; }
+  .badge-payment { background:#d1fae5; color:#065f46; border-radius:3px; padding:1px 5px; font-size:8px; font-weight:700; }
+  .badge-cancel { background:#cfe2ff; color:#084298; border-radius:3px; padding:1px 5px; font-size:8px; font-weight:700; }
+  .badge-adj { background:#e2e3e5; color:#383d41; border-radius:3px; padding:1px 5px; font-size:8px; font-weight:700; }
+
+  .tfoot-row td { background: #1a3a6b !important; color: #fff; font-weight: 700; font-size: 11px; padding: 7px; }
+
+  .footer-note { padding: 8px 20px 12px; border-top: 1px solid #eee; font-size: 8.5px; color: #888; text-align: center; line-height: 1.6; }
+  .print-date { text-align: right; font-size: 8.5px; color: #aaa; padding: 4px 20px 0; }
+</style>
+</head>
+<body>
+<div class="vc">
+
+  <!-- Header -->
+  <div class="vc-logo">
+    <img th:src="${logoBase64}" alt="Logo" th:if="${logoBase64 != null and !logoBase64.isEmpty()}"/>
+    <div class="vc-hotel-info">
+      <div class="hn" th:text="${hotelName}">GULNAR TAIBA HOTEL</div>
+      <div th:text="${hotelAddress}"></div>
+      <div th:if="${hotelPhone != null and !hotelPhone.isEmpty()}" th:text="'Tel: ' + ${hotelPhone}"></div>
+      <div th:if="${hotelPhone2 != null and !hotelPhone2.isEmpty()}" th:text="'Tel: ' + ${hotelPhone2}"></div>
+    </div>
+  </div>
+
+  <div class="blue-banner">ACCOUNT STATEMENT</div>
+
+  <!-- Customer info row -->
+  <div class="info-section">
+    <div class="info-block">
+      <div class="lbl">Customer</div>
+      <div class="val" th:text="${customer.name}">Customer Name</div>
+      <div class="sub" th:text="'Agent: ' + ${customer.agent.name}">Agent: —</div>
+    </div>
+    <div class="info-block" style="text-align:right;">
+      <div class="lbl">Closing Balance</div>
+      <div class="val"
+           th:text="'SAR ' + ${#numbers.formatDecimal(customer.balance, 1, 2)}"
+           th:style="${customer.balance.compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'color:#c0392b' : 'color:#1a5c1a'">
+        SAR 0.00
+      </div>
+      <div class="sub" th:text="${entries.size()} + ' entries'"></div>
+    </div>
+  </div>
+
+  <!-- Ledger table -->
+  <div class="tbl-wrap">
+    <table class="stmt-tbl">
+      <thead>
+        <tr>
+          <th class="left">Date</th>
+          <th class="left" style="width:34%;">Description</th>
+          <th>Ref</th>
+          <th>Type</th>
+          <th>Debit (SAR)</th>
+          <th>Credit (SAR)</th>
+          <th>Balance (SAR)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="e : ${entries}">
+          <td th:text="${#temporals.format(e.entryDate, 'dd-MMM-yy')}"></td>
+          <td th:text="${e.description}"></td>
+          <td class="center"><span th:text="${e.reference ?: ''}" style="font-size:8.5px;color:#555;"></span></td>
+          <td class="center">
+            <span th:if="${e.entryType.name() == 'CHARGE'}"    class="badge-charge">CHARGE</span>
+            <span th:if="${e.entryType.name() == 'PAYMENT'}"   class="badge-payment">PAYMENT</span>
+            <span th:if="${e.entryType.name() == 'CANCELLATION'}" class="badge-cancel">CANCEL</span>
+            <span th:if="${e.entryType.name() == 'ADJUSTMENT'}" class="badge-adj">ADJ</span>
+          </td>
+          <td class="right debit"
+              th:text="${e.debit.compareTo(T(java.math.BigDecimal).ZERO) > 0 ? #numbers.formatDecimal(e.debit,1,2) : ''}">
+          </td>
+          <td class="right credit"
+              th:text="${e.credit.compareTo(T(java.math.BigDecimal).ZERO) > 0 ? #numbers.formatDecimal(e.credit,1,2) : ''}">
+          </td>
+          <td class="right"
+              th:text="${#numbers.formatDecimal(e.runningBalance,1,2)}"
+              th:classappend="${e.runningBalance.compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'bal-pos' : 'bal-zero'">
+          </td>
+        </tr>
+        <tr th:if="${entries.empty}">
+          <td colspan="7" style="text-align:center;color:#888;padding:14px;">No entries on record</td>
+        </tr>
+      </tbody>
+      <tfoot th:if="${!entries.empty}">
+        <tr class="tfoot-row">
+          <td colspan="4">Closing Balance</td>
+          <td colspan="3" style="text-align:right;"
+              th:text="'SAR ' + ${#numbers.formatDecimal(customer.balance,1,2)}">
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <div class="print-date" th:text="'Generated: ' + ${#temporals.format(#temporals.createNow(), 'dd-MMM-yyyy')}"></div>
+  <div class="footer-note">This is a computer-generated statement. For queries contact us at <span th:text="${hotelEmail}"></span></div>
+
+</div>
+</body>
+</html>

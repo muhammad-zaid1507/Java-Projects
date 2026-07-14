@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::main}, 'ledger', 'Customer Statement')}">
+<main th:fragment="content">
+
+<div class="d-flex justify-content-between align-items-start mb-3">
+    <div>
+        <div class="page-title" th:text="${customer.name} + ' — Statement'"></div>
+        <div class="page-subtitle">
+            Agent: <strong th:text="${customer.agent.name}"></strong>
+            &nbsp;|&nbsp; Balance:
+            <strong th:text="'SAR ' + ${#numbers.formatDecimal(customer.balance, 1, 2)}"
+                    th:classappend="${customer.balance.compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'text-danger' : 'text-success'">
+            </strong>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a th:href="@{/ledger/customer/__${customer.id}__/statement.pdf}"
+           class="btn btn-outline-danger" title="Download full statement as PDF">
+            <i class="bi bi-file-earmark-pdf"></i> Statement PDF
+        </a>
+        <a th:href="@{/customers/{id}(id=${customer.id})}" class="btn btn-outline-primary">
+            <i class="bi bi-person"></i> Customer View
+        </a>
+        <a th:href="@{/ledger/agent/{id}(id=${customer.agent.id})}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+    </div>
+</div>
+
+<div class="mb-2">
+    <input type="text" id="custLedgerSearch" class="form-control" placeholder="Search by voucher no, description, type...">
+</div>
+<div class="table-card">
+    <div class="table-responsive">
+        <table class="table mb-0" style="font-size:.88rem;" id="custLedgerTable">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Description</th>
+                    <th>Reference</th>
+                    <th>Type</th>
+                    <th class="text-end">Debit (SAR)</th>
+                    <th class="text-end">Credit (SAR)</th>
+                    <th class="text-end">Balance (SAR)</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="e : ${entries}">
+                    <td th:text="${e.entryDate}"></td>
+                    <td th:text="${e.description}"></td>
+                    <td><small class="text-muted" th:text="${e.reference ?: ''}"></small></td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${e.entryType.name() == 'CHARGE'} ? 'bg-warning text-dark' :
+                                              (${e.entryType.name() == 'PAYMENT'} ? 'bg-success' :
+                                              (${e.entryType.name() == 'CANCELLATION'} ? 'bg-info text-dark' : 'bg-secondary'))"
+                              th:text="${e.entryType}"></span>
+                    </td>
+                    <td class="text-end ledger-debit fw-semibold"
+                        th:text="${e.debit.compareTo(T(java.math.BigDecimal).ZERO) > 0 ? #numbers.formatDecimal(e.debit,1,2) : ''}">
+                    </td>
+                    <td class="text-end ledger-credit fw-semibold"
+                        th:text="${e.credit.compareTo(T(java.math.BigDecimal).ZERO) > 0 ? #numbers.formatDecimal(e.credit,1,2) : ''}">
+                    </td>
+                    <td class="text-end fw-bold"
+                        th:text="${#numbers.formatDecimal(e.runningBalance,1,2)}"
+                        th:classappend="${e.runningBalance.compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'text-danger' : 'text-success'">
+                    </td>
+                    <td>
+                        <a th:if="${e.entryType.name() == 'PAYMENT'}"
+                           th:href="@{/ledger/entry/__${e.id}__/receipt.pdf}"
+                           class="btn btn-outline-success py-0 px-1" style="font-size:.72rem;" title="Download Receipt PDF">
+                            <i class="bi bi-receipt"></i>
+                        </a>
+                    </td>
+                </tr>
+                <tr th:if="${entries.empty}">
+                    <td colspan="7" class="text-center text-muted py-4">No entries yet</td>
+                </tr>
+            </tbody>
+            <tfoot th:if="${!entries.empty}">
+                <tr class="table-light fw-bold">
+                    <td colspan="4">Closing Balance</td>
+                    <td colspan="3" class="text-end"
+                        th:text="'SAR ' + ${#numbers.formatDecimal(customer.balance,1,2)}"
+                        th:classappend="${customer.balance.compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'text-danger' : 'text-success'">
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+<script>
+document.getElementById('custLedgerSearch').addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('#custLedgerTable tbody tr').forEach(function(row) {
+        row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+});
+</script>
+</main>
+</html>

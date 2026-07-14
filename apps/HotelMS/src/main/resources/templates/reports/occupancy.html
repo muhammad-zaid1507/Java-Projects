@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::main}, 'occupancy', 'Occupancy Report')}">
+<main th:fragment="content">
+
+<div class="d-flex justify-content-between align-items-start mb-3">
+    <div>
+        <div class="page-title">Occupancy Grid</div>
+        <div class="page-subtitle" th:text="${monthName} + ' ' + ${year}"></div>
+    </div>
+    <a th:href="@{/reports/occupancy/export(year=${year},month=${month},agentId=${selectedAgentId})}"
+       class="btn btn-success btn-sm">
+        <i class="bi bi-file-earmark-excel"></i> Export Excel
+    </a>
+</div>
+
+<!-- Filters -->
+<div class="table-card mb-3">
+    <div class="card-header">
+        <form th:action="@{/reports/occupancy}" method="get" class="row g-2 align-items-end">
+            <div class="col-auto">
+                <label class="form-label small mb-1">Year</label>
+                <select name="year" class="form-select form-select-sm">
+                    <option th:each="y : ${#numbers.sequence(2024, 2027)}" th:value="${y}"
+                            th:text="${y}" th:selected="${y == year}"></option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label small mb-1">Month</label>
+                <select name="month" class="form-select form-select-sm">
+                    <option th:each="m : ${#numbers.sequence(1,12)}" th:value="${m}"
+                            th:text="${T(java.time.Month).of(m).name()}"
+                            th:selected="${m == month}"></option>
+                </select>
+            </div>
+            <div class="col-sm-3">
+                <label class="form-label small mb-1">Agent</label>
+                <select name="agentId" class="form-select form-select-sm">
+                    <option value="">All Agents</option>
+                    <option th:each="a : ${agents}" th:value="${a.id}" th:text="${a.name}"
+                            th:selected="${a.id == selectedAgentId}"></option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-secondary">Apply</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Grid -->
+<div class="table-card">
+    <div class="occ-grid-wrapper">
+        <table class="table table-bordered occupancy-table mb-0">
+            <thead>
+                <tr>
+                    <th class="occ-label-col">Agent | Customer | Voucher</th>
+                    <th class="day-cell" th:each="d : ${#numbers.sequence(1, daysInMonth)}"
+                        th:text="${d}"></th>
+                    <th>Total</th>
+                </tr>
+                <tr class="total-row">
+                    <td class="occ-label-col fw-bold text-muted small">TOTAL ROOMS OCCUPIED</td>
+                    <td th:each="d : ${#numbers.sequence(1, daysInMonth)}"
+                        th:text="${dailyTotals[d] > 0 ? dailyTotals[d] : ''}"
+                        th:classappend="${dailyTotals[d] > 0 ? 'cell-occupied' : ''}"></td>
+                    <td class="fw-bold"></td>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="entry : ${grid}">
+                    <td class="occ-label-col text-start" th:text="${entry.key}"></td>
+                    <th:block th:with="days=${entry.value}">
+                        <td th:each="d : ${#numbers.sequence(1, daysInMonth)}"
+                            th:text="${days[d] > 0 ? days[d] : ''}"
+                            th:classappend="${days[d] > 0 ? 'cell-occupied' : ''}"></td>
+                        <td class="fw-semibold" th:text="${rowTotals[entry.key]}"></td>
+                    </th:block>
+                </tr>
+                <tr th:if="${grid.empty}">
+                    <td th:attr="colspan=${daysInMonth + 2}" class="text-center text-muted py-4">
+                        No bookings found for this period
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+</main>
+</html>

@@ -5,13 +5,9 @@ echo ================================================
 
 cd /d "%~dp0"
 
-git init
 git add .
-git commit -m "Initial commit: Number Guessing Game, Hangman, Pac-Man, Khalid Travels App"
-git branch -M main
-git remote remove origin 2>nul
-git remote add origin https://github.com/muhammad-zaid1507/Java-Projects.git
-git push -u origin main
+git commit -m "Add Travel Pro SaaS (React + Spring Boot), Hotel MS, IMS, Zombie Survival"
+git push
 
 echo.
 echo ================================================

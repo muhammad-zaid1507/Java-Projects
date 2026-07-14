@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::main}, 'checkins', 'Check-ins / Check-outs')}">
+<main th:fragment="content">
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <div class="page-title">Check-ins &amp; Check-outs</div>
+        <div class="page-subtitle" th:text="'Arrivals and departures for ' + ${#temporals.format(selectedDate, 'dd MMM yyyy')}"></div>
+    </div>
+    <div class="d-flex gap-2">
+        <a id="excelBtn"
+           th:href="@{/bookings/checkins/export.xlsx(date=${#temporals.format(selectedDate,'yyyy-MM-dd')})}"
+           class="btn btn-outline-success btn-sm">
+            <i class="bi bi-file-earmark-excel"></i> Excel
+        </a>
+        <a id="pdfBtn"
+           th:href="@{/bookings/checkins/export.pdf(date=${#temporals.format(selectedDate,'yyyy-MM-dd')})}"
+           class="btn btn-outline-danger btn-sm" target="_blank">
+            <i class="bi bi-file-earmark-pdf"></i> PDF
+        </a>
+    </div>
+</div>
+
+<!-- Date filter -->
+<div class="table-card mb-3 p-3">
+    <form th:action="@{/bookings/checkins}" method="get" class="d-flex align-items-end gap-3 flex-wrap">
+        <div>
+            <label class="form-label small mb-1 fw-semibold">Select Date</label>
+            <input type="date" name="date" class="form-control"
+                   th:value="${#temporals.format(selectedDate, 'yyyy-MM-dd')}"
+                   style="width:180px;">
+        </div>
+        <button type="submit" class="btn btn-primary">View</button>
+        <a th:href="@{/bookings/checkins}" class="btn btn-outline-secondary">Today</a>
+        <a th:href="@{/bookings/checkins(date=${#temporals.format(selectedDate.minusDays(1), 'yyyy-MM-dd')})}"
+           class="btn btn-outline-secondary btn-sm align-self-end mb-1" title="Previous day">&#8592; Prev</a>
+        <a th:href="@{/bookings/checkins(date=${#temporals.format(selectedDate.plusDays(1), 'yyyy-MM-dd')})}"
+           class="btn btn-outline-secondary btn-sm align-self-end mb-1" title="Next day">Next &#8594;</a>
+    </form>
+</div>
+
+<!-- Customer filter -->
+<div class="mb-3 d-flex align-items-center gap-2">
+    <i class="bi bi-search text-muted"></i>
+    <input type="text" id="customerFilter" class="form-control" style="max-width:300px;"
+           placeholder="Filter by customer, guest, agent...">
+    <button class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('customerFilter').value='';filterRows('');">
+        Clear
+    </button>
+    <span id="filterCount" class="text-muted small"></span>
+</div>
+
+<div class="row g-4">
+
+    <!-- ══ CHECK-INS ══ -->
+    <div class="col-lg-6">
+        <div class="table-card h-100">
+            <div class="card-header d-flex align-items-center gap-2 py-2 px-3"
+                 style="background:#1a5c1a;color:#fff;border-radius:6px 6px 0 0;">
+                <i class="bi bi-box-arrow-in-right fs-5"></i>
+                <span class="fw-bold">Arrivals</span>
+                <span class="badge bg-light text-dark ms-auto" th:text="${checkIns.size()}">0</span>
+            </div>
+            <div th:if="${checkIns.empty}" class="text-center text-muted py-5">
+                <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                No check-ins on this date
+            </div>
+            <div class="table-responsive" th:if="${!checkIns.empty}">
+                <table class="table table-hover mb-0" style="font-size:.84rem;" id="checkinsTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Voucher</th>
+                            <th>Guest</th>
+                            <th>Room Type</th>
+                            <th class="text-center">Rooms</th>
+                            <th>Room No(s)</th>
+                            <th>Agent</th>
+                            <th>Nights</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="b : ${checkIns}">
+                            <td class="fw-bold">
+                                <a th:href="@{/bookings/{id}(id=${b.id})}"
+                                   th:text="${b.voucherNo}" class="text-decoration-none text-primary"></a>
+                            </td>
+                            <td>
+                                <div th:text="${b.guestName != null and !b.guestName.isBlank()} ? ${b.guestName} : ${b.customer.name}"
+                                     class="fw-semibold"></div>
+                                <div class="text-muted small" th:if="${b.guestName != null and !b.guestName.isBlank()}"
+                                     th:text="${b.customer.name}"></div>
+                            </td>
+                            <td th:text="${b.roomType.name}"></td>
+                            <td class="text-center" th:text="${b.noOfRooms}"></td>
+                            <td>
+                                <span th:if="${b.roomNumbers != null and !b.roomNumbers.isBlank()}"
+                                      th:text="${b.roomNumbers}" class="badge bg-secondary"></span>
+                                <span th:if="${b.roomNumbers == null or b.roomNumbers.isBlank()}"
+                                      class="text-muted small">—</span>
+                            </td>
+                            <td th:text="${b.agent.name}" class="text-muted small"></td>
+                            <td th:text="${b.nights}"></td>
+                            <td>
+                                <a th:href="@{/bookings/{id}/edit(id=${b.id})}"
+                                   class="btn btn-outline-secondary py-0 px-2" style="font-size:.75rem;"
+                                   title="Edit (assign room numbers)">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ CHECK-OUTS ══ -->
+    <div class="col-lg-6">
+        <div class="table-card h-100">
+            <div class="card-header d-flex align-items-center gap-2 py-2 px-3"
+                 style="background:#7b341e;color:#fff;border-radius:6px 6px 0 0;">
+                <i class="bi bi-box-arrow-right fs-5"></i>
+                <span class="fw-bold">Departures</span>
+                <span class="badge bg-light text-dark ms-auto" th:text="${checkOuts.size()}">0</span>
+            </div>
+            <div th:if="${checkOuts.empty}" class="text-center text-muted py-5">
+                <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                No check-outs on this date
+            </div>
+            <div class="table-responsive" th:if="${!checkOuts.empty}">
+                <table class="table table-hover mb-0" style="font-size:.84rem;" id="checkoutsTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Voucher</th>
+                            <th>Guest</th>
+                            <th>Room Type</th>
+                            <th class="text-center">Rooms</th>
+                            <th>Room No(s)</th>
+                            <th>Agent</th>
+                            <th>Check-In</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="b : ${checkOuts}">
+                            <td class="fw-bold">
+                                <a th:href="@{/bookings/{id}(id=${b.id})}"
+                                   th:text="${b.voucherNo}" class="text-decoration-none text-primary"></a>
+                            </td>
+                            <td>
+                                <div th:text="${b.guestName != null and !b.guestName.isBlank()} ? ${b.guestName} : ${b.customer.name}"
+                                     class="fw-semibold"></div>
+                                <div class="text-muted small" th:if="${b.guestName != null and !b.guestName.isBlank()}"
+                                     th:text="${b.customer.name}"></div>
+                            </td>
+                            <td th:text="${b.roomType.name}"></td>
+                            <td class="text-center" th:text="${b.noOfRooms}"></td>
+                            <td>
+                                <span th:if="${b.roomNumbers != null and !b.roomNumbers.isBlank()}"
+                                      th:text="${b.roomNumbers}" class="badge bg-secondary"></span>
+                                <span th:if="${b.roomNumbers == null or b.roomNumbers.isBlank()}"
+                                      class="text-muted small">—</span>
+                            </td>
+                            <td th:text="${b.agent.name}" class="text-muted small"></td>
+                            <td th:text="${b.checkIn}"></td>
+                            <td>
+                                <a th:href="@{/bookings/{id}/edit(id=${b.id})}"
+                                   class="btn btn-outline-secondary py-0 px-2" style="font-size:.75rem;"
+                                   title="Edit booking">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+const excelBtn = document.getElementById('excelBtn');
+const pdfBtn   = document.getElementById('pdfBtn');
+const baseExcel = excelBtn.href;
+const basePdf   = pdfBtn.href;
+
+function filterRows(q) {
+    const ql = q.toLowerCase();
+    let visible = 0;
+    document.querySelectorAll('#checkinsTable tbody tr, #checkoutsTable tbody tr').forEach(function(row) {
+        const match = !ql || row.textContent.toLowerCase().includes(ql);
+        row.style.display = match ? '' : 'none';
+        if (match) visible++;
+    });
+    document.getElementById('filterCount').textContent = ql ? visible + ' row(s) shown' : '';
+
+    // Keep export buttons in sync with the filter
+    const param = q ? '&customer=' + encodeURIComponent(q) : '';
+    excelBtn.href = baseExcel + param;
+    pdfBtn.href   = basePdf   + param;
+}
+
+document.getElementById('customerFilter').addEventListener('input', function() {
+    filterRows(this.value);
+});
+</script>
+
+</main>
+</html>

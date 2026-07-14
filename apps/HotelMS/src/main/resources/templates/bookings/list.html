@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: layout(~{::main}, 'bookings', 'Bookings')}">
+<main th:fragment="content">
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="page-title">Bookings</div>
+    <div class="d-flex gap-2">
+        <a th:href="@{/bookings/export.xlsx(q=${q},agentId=${selectedAgentId},status=${selectedStatus},fromDate=${fromDate},toDate=${toDate})}"
+           class="btn btn-outline-success">
+            <i class="bi bi-file-earmark-excel"></i> Export Excel
+        </a>
+        <a th:href="@{/bookings/new}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> New Booking
+        </a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="table-card mb-3">
+    <div class="card-header">
+        <form th:action="@{/bookings}" method="get" class="row g-2 align-items-end">
+            <div class="col-sm-3">
+                <label class="form-label small mb-1">Search</label>
+                <input type="text" name="q" class="form-control form-control-sm" placeholder="Voucher, customer, guest..."
+                       th:value="${q}">
+            </div>
+            <div class="col-sm-2">
+                <label class="form-label small mb-1">Agent</label>
+                <select name="agentId" class="form-select form-select-sm">
+                    <option value="">All Agents</option>
+                    <option th:each="a : ${agents}" th:value="${a.id}" th:text="${a.name}"
+                            th:selected="${a.id == selectedAgentId}"></option>
+                </select>
+            </div>
+            <div class="col-sm-2">
+                <label class="form-label small mb-1">Status</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Status</option>
+                    <option value="CONFIRMED"   th:selected="${selectedStatus == 'CONFIRMED'}">Confirmed</option>
+                    <option value="CANCELLED"   th:selected="${selectedStatus == 'CANCELLED'}">Cancelled</option>
+                    <option value="CHECKED_OUT" th:selected="${selectedStatus == 'CHECKED_OUT'}">Checked Out</option>
+                </select>
+            </div>
+            <div class="col-sm-2">
+                <label class="form-label small mb-1">Check-In From</label>
+                <input type="date" name="fromDate" class="form-control form-control-sm" th:value="${fromDate}">
+            </div>
+            <div class="col-sm-2">
+                <label class="form-label small mb-1">Check-In To</label>
+                <input type="date" name="toDate" class="form-control form-control-sm" th:value="${toDate}">
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-secondary">Search</button>
+                <a th:href="@{/bookings}" class="btn btn-sm btn-outline-secondary ms-1">Clear</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Table -->
+<div class="table-card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0" style="font-size:.84rem;">
+            <thead>
+                <tr>
+                    <th>Voucher</th>
+                    <th>Agent</th>
+                    <th>Customer</th>
+                    <th>Guest Name</th>
+                    <th>Room</th>
+                    <th>Check In</th>
+                    <th>Check Out</th>
+                    <th class="text-center">Nights</th>
+                    <th class="text-end">Sale (SAR)</th>
+                    <th class="text-end">Cost (SAR)</th>
+                    <th class="text-end">Profit</th>
+                    <th>Room No(s)</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="b : ${bookings}">
+                    <td class="fw-bold">
+                        <a th:href="@{/bookings/{id}(id=${b.id})}" th:text="${b.voucherNo}"
+                           class="text-decoration-none text-primary fw-bold"></a>
+                    </td>
+                    <td th:text="${b.agent.name}"></td>
+                    <td th:text="${b.customer.name}"></td>
+                    <td>
+                        <span th:if="${b.guestName != null and !b.guestName.isBlank()}"
+                              th:text="${b.guestName}"></span>
+                        <span th:if="${b.guestName == null or b.guestName.isBlank()}"
+                              class="text-muted small">—</span>
+                    </td>
+                    <td th:text="${b.roomType.name + ' ×' + b.noOfRooms}"></td>
+                    <td th:text="${b.checkIn}"></td>
+                    <td th:text="${b.checkOut}"></td>
+                    <td class="text-center" th:text="${b.totalNights}"></td>
+                    <td class="text-end fw-semibold text-primary"
+                        th:text="${b.saleAmount != null ? #numbers.formatDecimal(b.saleAmount, 1, 2) : '—'}"></td>
+                    <td class="text-end text-muted"
+                        th:text="${b.totalAmount != null ? #numbers.formatDecimal(b.totalAmount, 1, 2) : '—'}"></td>
+                    <td class="text-end fw-semibold"
+                        th:classappend="${b.profit.compareTo(T(java.math.BigDecimal).ZERO) >= 0} ? 'text-success' : 'text-danger'"
+                        th:text="${#numbers.formatDecimal(b.profit, 1, 2)}"></td>
+                    <td>
+                        <span th:if="${b.roomNumbers != null and !b.roomNumbers.isBlank()}"
+                              th:text="${b.roomNumbers}" class="text-muted small"></span>
+                        <span th:if="${b.roomNumbers == null or b.roomNumbers.isBlank()}"
+                              class="text-muted small">—</span>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="'badge-' + ${b.status.name().toLowerCase()}"
+                              th:text="${b.status}"></span>
+                    </td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <a th:href="@{/bookings/{id}/voucher(id=${b.id})}" target="_blank"
+                               class="btn btn-outline-primary py-0 px-2" style="font-size:.75rem;" title="Print Voucher">
+                                <i class="bi bi-file-earmark-pdf"></i></a>
+                            <a th:href="@{/bookings/{id}/edit(id=${b.id})}"
+                               class="btn btn-outline-secondary py-0 px-2" style="font-size:.75rem;">Edit</a>
+                            <form th:if="${b.status.name() == 'CONFIRMED'}"
+                                  th:action="@{/bookings/{id}/cancel(id=${b.id})}" method="post" class="d-inline">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                <button type="submit" class="btn btn-outline-danger py-0 px-2"
+                                        style="font-size:.75rem;"
+                                        onclick="return confirm('Cancel this booking?')">Cancel</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                <tr th:if="${bookings.empty}">
+                    <td colspan="13" class="text-center text-muted py-4">No bookings found</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+</main>
+</html>
